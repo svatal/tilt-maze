@@ -650,6 +650,7 @@ export class GameScene extends Phaser.Scene {
     this.playSession++;
     this.running = false;
     this.tilt?.setMouseArmed(false);
+    this.tilt?.stopSensors();
     this.cancelTerminalMotion();
     this.removeSensorBanner();
     this.uiRoot = null!;

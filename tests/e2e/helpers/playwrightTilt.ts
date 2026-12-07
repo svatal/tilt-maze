@@ -40,6 +40,13 @@ function startRefresh(binding: Binding): void {
   }, ORIENTATION_REFRESH_MS);
 }
 
+/**
+ * The game takes the first orientation sample after level start as the neutral pose.
+ * Starting near flat keeps the angles a test sends equal to the tilt the game applies.
+ * β = 1 clears SensorMonitor's ORIENT_ANGLE_EPS, so the sample counts as valid.
+ */
+export const NEAR_FLAT_START = { beta: 1, gamma: 0 };
+
 /** Hold β/γ via CDP until `clearCdpTilt`. */
 export async function setCdpTilt(
   page: Page,

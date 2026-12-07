@@ -52,15 +52,16 @@ describe("SensorMonitor", () => {
     expect(m.shouldWarnNoValidData(t + NO_VALID_DATA_MS + 100, false)).toBe(true);
   });
 
-  it("konstantní gravitace ~9.81 bez variance → varování", () => {
+  it("platný pohyb a pak ticho → varování až po NO_VALID_DATA_MS", () => {
     const m = new SensorMonitor();
     m.start(0);
     m.setPermissionStates("granted", "granted", "granted");
     let t = 0;
     for (let i = 0; i < 12; i++) {
-      m.recordMotion(motion(0, 0, 9.81), (t += 40));
+      m.recordMotion(motion(0.4, 1.1, 9.7), (t += 40));
     }
-    expect(m.shouldWarnNoValidData(NO_VALID_DATA_MS + 500, false)).toBe(true);
+    expect(m.shouldWarnNoValidData(t + NO_VALID_DATA_MS - 100, false)).toBe(false);
+    expect(m.shouldWarnNoValidData(t + NO_VALID_DATA_MS + 100, false)).toBe(true);
   });
 
   it("platné gamma → bez varování dokud přicházejí vzorky", () => {

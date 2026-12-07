@@ -31,7 +31,6 @@ export type TiltControllerOptions = {
   /** Přišla platná data ze senzoru — skrýt banner a už nezobrazovat */
   onSensorDataRecovered?: () => void;
   getPlayArea?: () => PlayAreaRect;
-  isUiTarget?: (el: EventTarget | null) => boolean;
   onMouseArmedChange?: (armed: boolean) => void;
   onMouseTiltVisual?: (nx: number, ny: number, active: boolean) => void;
 };
@@ -98,7 +97,6 @@ export class TiltController {
     if (options.getPlayArea) {
       this.mouseInput = new MouseTiltInput({
         getPlayArea: options.getPlayArea,
-        isUiTarget: options.isUiTarget ?? (() => false),
         onArmedChange: (a) => options.onMouseArmedChange?.(a),
         onPointerTiltChange: (x, y, nx, ny, active) => {
           void x;
@@ -130,10 +128,6 @@ export class TiltController {
 
   toggleMouseArmed(): void {
     this.mouseInput?.toggleArmed();
-  }
-
-  isDesktopInputOverride(): boolean {
-    return this.isMouseArmed();
   }
 
   private teardownSensors(): void {

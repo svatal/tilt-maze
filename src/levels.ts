@@ -22,8 +22,6 @@ export type WallDef = { cx: number; cy: number; w: number; h: number };
 export type LevelDef = {
   id: number;
   name: string;
-  /** Stručná herní idea — co hráč musí zvládnout (hlavně úrovně 11–15). */
-  idea?: string;
   start: { x: number; y: number };
   goal: { x: number; y: number; r: number };
   traps: { x: number; y: number; r: number }[];
@@ -295,8 +293,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 11,
     name: "Jamka na cestě",
-    idea:
-      "Přejet širokou mělkou jamku na cestě — stačí mírný tilt nahoru; zeď nahoře nutí projet důlek, ne okolo.",
+    // Idea: Přejet širokou mělkou jamku na cestě — stačí mírný tilt nahoru; zeď nahoře nutí projet důlek, ne okolo.
     start: { x: 62, y: 570 },
     goal: { x: 292, y: 108, r: 22 },
     traps: [],
@@ -306,7 +303,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 12,
     name: "Výstup po rampě",
-    idea: "Vylézt po rampě na vyšší nástupnici, kde je cíl — start dole, cíl nahoře.",
+    // Idea: Vylézt po rampě na vyšší nástupnici, kde je cíl — start dole, cíl nahoře.
     start: { x: 72, y: 575 },
     goal: { x: 285, y: 105, r: 20 },
     traps: [],
@@ -326,8 +323,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 13,
     name: "Přes kopec",
-    idea:
-      "Přejet široký kopec po šířce desky; pasti po jeho bocích nutí jet přes vrchol místo okolo.",
+    // Idea: Přejet široký kopec po šířce desky; pasti po jeho bocích nutí jet přes vrchol místo okolo.
     start: { x: 68, y: 560 },
     goal: { x: 278, y: 108, r: 23 },
     traps: [
@@ -349,8 +345,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 14,
     name: "Koridor pastí",
-    idea:
-      "Jediná trasa k cíli vede širším koridorem mezi dvěma pastmi; boční obcházky zleva i zprava jsou zatarasené.",
+    // Idea: Jediná trasa k cíli vede širším koridorem mezi dvěma pastmi; boční obcházky zleva i zprava jsou zatarasené.
     start: { x: 72, y: 568 },
     goal: { x: 288, y: 112, r: 22 },
     traps: [
@@ -381,8 +376,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 15,
     name: "Nástupní plošina",
-    idea:
-      "Uprostřed desky plochá nástupnice (nížiny dole i nahoře); vystoupat z dolní nížiny a zastavit cíl na vrcholu — po stranách srazu sklon stahuje kuličku.",
+    // Idea: Uprostřed desky plochá nástupnice (nížiny dole i nahoře); vystoupat z dolní nížiny a zastavit cíl na vrcholu — po stranách srazu sklon stahuje kuličku.
     start: { x: 180, y: 578 },
     goal: { x: 180, y: 318, r: 22 },
     traps: [],

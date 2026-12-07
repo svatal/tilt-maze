@@ -324,13 +324,3 @@ export function bakeFloorHeightCanvas(
   ctx.restore();
   return canvas;
 }
-
-/** Pro testy: je bod v ovlivněné oblasti kterékoli feature? */
-export function ballOverFloorFeature(ballX: number, ballY: number, features: FloorHeightFeature[]): boolean {
-  for (const f of features) {
-    if (f.shape === "ramp" || f.shape === "mesa") return true;
-    if (featureHeightAt(ballX, ballY, f) !== 0) return true;
-  }
-  const eps = 0.5;
-  return Math.abs(floorHeightAt(ballX, ballY, features)) > eps;
-}

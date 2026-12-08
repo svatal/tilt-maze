@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { BALL_RADIUS, DESIGN_HEIGHT, DESIGN_WIDTH } from "../constants";
-import { LEVELS, type LevelDef } from "../levels";
+import { LEVELS, boardWalls, type LevelDef } from "../levels";
 import { TiltController } from "../tilt";
 import {
   hasShownDesktopSensorHint,
@@ -16,13 +16,7 @@ import {
   floorHeightTilt,
   type FloorHeightFeature
 } from "../floorHeight";
-import {
-  ballCenterDistance,
-  ballCenterTriggersHoleSink,
-  ballInHoleSlopeAnnulus,
-  holeLocalTilt,
-  type HoleDef
-} from "../holeSlope";
+import { ballCenterDistance, ballCenterTriggersHoleSink, holeLocalTilt, type HoleDef } from "../holeSlope";
 import { playAreaFromCanvasBounds, type PlayAreaRect } from "../mouseTiltMapping";
 import { MouseTiltOverlay } from "../mouseTiltOverlay";
 import { attachBuildInfoLabel } from "../ui/attachBuildInfo";
@@ -84,7 +78,6 @@ export class GameScene extends Phaser.Scene {
   private goalSettling = false;
   private trapSinking = false;
   private terminalTween: Phaser.Tweens.Tween | null = null;
-  private goalHole: HoleDef | null = null;
   /** E2E: vzdálenost středu v okamžiku spuštění trigger animace. */
   private e2eLastTriggerDist: number | null = null;
   /** E2E: po placeBall drží kuličku statickou a přeskočí fyziku mezi Playwright kroky. */
@@ -193,8 +186,7 @@ export class GameScene extends Phaser.Scene {
         const tr = LEVELS[this.levelIndex].traps[trapIndex];
         if (!tr || !this.ball?.body) return 0;
         const bb = this.ball.body as MatterJS.BodyType;
-        const h: HoleDef = { cx: tr.x, cy: tr.y, r: tr.r };
-        const t = holeLocalTilt(bb.position.x, bb.position.y, h);
+        const t = holeLocalTilt(bb.position.x, bb.position.y, tr);
         return Math.hypot(t.ax, t.ay);
       };
       w.__e2eFloorSlopeMag = (slopeIndex = 0) => {
@@ -322,18 +314,7 @@ export class GameScene extends Phaser.Scene {
         this.tilt.monitor.markManualInputOverride(performance.now());
       }
       const t = this.tilt.update(delta, 1);
-      const trapBowls: HoleDef[] = lvl.traps
-        .map((tr) => ({ cx: tr.x, cy: tr.y, r: tr.r }))
-        .filter((h) => ballInHoleSlopeAnnulus(pos.x, pos.y, h));
-      const composed = composeBoardHoleAndFloorTilts(
-        t.ax,
-        t.ay,
-        pos.x,
-        pos.y,
-        this.goalHole,
-        trapBowls,
-        lvl.slopes
-      );
+      const composed = composeBoardHoleAndFloorTilts(t.ax, t.ay, pos.x, pos.y, lvl.goal, lvl.traps, lvl.slopes);
       const fx = composed.ax * FORCE_MULT;
       const fy = composed.ay * FORCE_MULT;
       this.matter.body.applyForce(bb, bb.position, { x: fx, y: fy });
@@ -350,15 +331,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   private checkHoleTerminals(pos: { x: number; y: number }, lvl: LevelDef): void {
-    const goal: HoleDef = { cx: lvl.goal.x, cy: lvl.goal.y, r: lvl.goal.r };
-    if (ballCenterTriggersHoleSink(pos.x, pos.y, goal)) {
-      this.beginGoalSettle(goal);
+    if (ballCenterTriggersHoleSink(pos.x, pos.y, lvl.goal)) {
+      this.beginGoalSettle(lvl.goal);
       return;
     }
     for (const tr of lvl.traps) {
-      const hole: HoleDef = { cx: tr.x, cy: tr.y, r: tr.r };
-      if (ballCenterTriggersHoleSink(pos.x, pos.y, hole)) {
-        this.beginTrapSink(hole);
+      if (ballCenterTriggersHoleSink(pos.x, pos.y, tr)) {
+        this.beginTrapSink(tr);
         return;
       }
     }
@@ -715,7 +694,6 @@ export class GameScene extends Phaser.Scene {
     if (this.ball?.scene) {
       this.ball.destroy();
     }
-    this.goalHole = null;
   }
 
   private loadLevel(index: number): void {
@@ -745,7 +723,7 @@ export class GameScene extends Phaser.Scene {
 
     this.bakeFloorHeightShading(lvl.slopes);
 
-    for (const w of lvl.walls) {
+    for (const w of boardWalls(lvl)) {
       const gr = this.add.graphics();
       gr.setDepth(DEPTH_WALL);
       gr.fillStyle(gFill, 1);
@@ -768,7 +746,6 @@ export class GameScene extends Phaser.Scene {
       isSensor: true,
       label: "goal"
     });
-    this.goalHole = { cx: lvl.goal.x, cy: lvl.goal.y, r: lvl.goal.r };
     this.drawHole(lvl.goal.x, lvl.goal.y, lvl.goal.r, 0x0d3d0d);
 
     for (const tr of lvl.traps) {

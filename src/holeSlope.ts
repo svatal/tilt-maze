@@ -10,7 +10,8 @@
  * Mapování na jednotky board tiltu: |a| = TILT_SIN_SCALE · sin(θ), stejně jako tiltMapping u orientace.
  */
 
-export type HoleDef = { cx: number; cy: number; r: number };
+/** Kruhová díra: cíl i past. */
+export type HoleDef = { x: number; y: number; r: number };
 
 export const HOLE_TRIGGER_FRAC = 0.25;
 
@@ -25,7 +26,7 @@ export function holeTriggerRadius(visibleR: number): number {
 }
 
 export function ballCenterDistance(ballX: number, ballY: number, hole: HoleDef): number {
-  return Math.hypot(ballX - hole.cx, ballY - hole.cy);
+  return Math.hypot(ballX - hole.x, ballY - hole.y);
 }
 
 export function ballCenterInVisibleHole(ballX: number, ballY: number, hole: HoleDef): boolean {
@@ -59,8 +60,8 @@ export function holeLocalTilt(ballX: number, ballY: number, hole: HoleDef): { ax
   const d = ballCenterDistance(ballX, ballY, hole);
   if (d > hole.r || d <= holeTriggerRadius(hole.r)) return { ax: 0, ay: 0 };
 
-  const dx = hole.cx - ballX;
-  const dy = hole.cy - ballY;
+  const dx = hole.x - ballX;
+  const dy = hole.y - ballY;
   const towardX = d > 1e-6 ? dx / d : 0;
   const towardY = d > 1e-6 ? dy / d : 0;
   const mag = holeLocalTiltMagnitude(d, hole.r);

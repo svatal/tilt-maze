@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { PERIMETER_WALLS } from "../src/constants";
 import { bowlCircularAmplitude } from "../src/floorHeight";
 import { validateLevel, type LevelCheck } from "../src/levelGeometry";
 import { LEVELS, type LevelDef, type WallDef } from "../src/levels";
@@ -34,16 +33,16 @@ const BROKEN: { check: LevelCheck; defect: string; level: LevelDef }[] = [
   { check: "noInteriorWalls", defect: "výuková úroveň s vnitřní zdí", level: withWalls(1, { cx: 180, cy: 400, w: 100, h: 14 }) },
   { check: "noInteriorWalls", defect: "slalom s vnitřní zdí", level: withWalls(10, { cx: 180, cy: 560, w: 40, h: 14 }) },
   { check: "minTraps", defect: "slalom jen se třemi pastmi", level: { ...level(10), traps: level(10).traps.slice(0, 3) } },
-  { check: "noStraightShot", defect: "start a cíl bez překážky mezi nimi", level: { ...level(2), walls: PERIMETER_WALLS } },
+  { check: "noStraightShot", defect: "start a cíl bez překážky mezi nimi", level: { ...level(2), walls: [] } },
   {
     check: "minPathRatio",
     defect: "krátká objížďka jedné zdi",
-    level: { ...level(3), goal: { x: 298, y: 100, r: 15 }, walls: [...PERIMETER_WALLS, { cx: 180, cy: 350, w: 14, h: 200 }] }
+    level: { ...level(3), goal: { x: 298, y: 100, r: 15 }, walls: [{ cx: 180, cy: 350, w: 14, h: 200 }] }
   },
   {
     check: "noCenterShaft",
     defect: "serpentína bez prostřední zdi",
-    level: { ...level(3), walls: level(3).walls.filter((w) => !(w.cx === 180 && w.h > w.w)) }
+    level: { ...level(3), walls: level(3).walls.filter((w) => w.cx !== 180) }
   },
   {
     check: "noFreeEdgeRun",

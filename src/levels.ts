@@ -3,12 +3,8 @@
  * Obdélníky zdí: střed + šířka/výška.
  */
 
-import {
-  bowlCircularAmplitude,
-  bowlRectAmplitude,
-  rampRiseForBand,
-  type FloorHeightFeature
-} from "./floorHeight";
+import { bowlCircularAmplitude, bowlRectAmplitude, type FloorHeightFeature } from "./floorHeight";
+import type { HoleDef } from "./holeSlope";
 import {
   FRAME_BOTTOM,
   FRAME_INNER_LEFT,
@@ -44,15 +40,19 @@ export type LevelDef = {
   id: number;
   name: string;
   start: { x: number; y: number };
-  goal: { x: number; y: number; r: number };
-  traps: { x: number; y: number; r: number }[];
+  goal: HoleDef;
+  traps: HoleDef[];
   /** Lokální sklon podlahy (bez propadu). */
   slopes: FloorHeightFeature[];
+  /** Vnitřní zdi. Obvodový rám přidává boardWalls. */
   walls: WallDef[];
   rules: LevelRule[];
 };
 
-const border = () => [...PERIMETER_WALLS];
+/** Všechny zdi, do kterých kulička narazí: obvodový rám a vnitřní zdi úrovně. */
+export function boardWalls(lvl: LevelDef): WallDef[] {
+  return [...PERIMETER_WALLS, ...lvl.walls];
+}
 
 const INNER_TOP = 44;
 const INNER_BOTTOM = 608;
@@ -150,7 +150,7 @@ export const LEVELS: LevelDef[] = [
     goal: { x: 248, y: 118, r: 26 },
     traps: [],
     slopes: [],
-    walls: border()
+    walls: []
   },
   {
     id: 2,
@@ -160,7 +160,7 @@ export const LEVELS: LevelDef[] = [
     goal: { x: 278, y: 108, r: 24 },
     traps: [],
     slopes: [],
-    walls: [...border(), { cx: 228, cy: 395, w: 220, h: 16 }]
+    walls: [{ cx: 228, cy: 395, w: 220, h: 16 }]
   },
   {
     id: 3,
@@ -170,7 +170,7 @@ export const LEVELS: LevelDef[] = [
     goal: { x: 298, y: 568, r: 15 },
     traps: [],
     slopes: [],
-    walls: [...border(), vWallBottom(100), vWallTop(180), vWallBottom(260)]
+    walls: [vWallBottom(100), vWallTop(180), vWallBottom(260)]
   },
   {
     id: 4,
@@ -181,7 +181,6 @@ export const LEVELS: LevelDef[] = [
     traps: [],
     slopes: [],
     walls: [
-      ...border(),
       ...rectRing(60, 90, 300, 550, "bl"),
       { cx: 223, cy: 356, w: T, h: 154 },
       { cx: 137, cy: 327, w: T, h: 212 },
@@ -198,7 +197,7 @@ export const LEVELS: LevelDef[] = [
     goal: { x: 288, y: 95, r: 16 },
     traps: [],
     slopes: [],
-    walls: [...border(), ...L5_GRID]
+    walls: L5_GRID
   },
   {
     id: 6,
@@ -212,7 +211,6 @@ export const LEVELS: LevelDef[] = [
     ],
     slopes: [],
     walls: [
-      ...border(),
       { cx: 90, cy: 450, w: 140, h: 16 },
       { cx: 265, cy: 280, w: 150, h: 16 }
     ]
@@ -230,7 +228,6 @@ export const LEVELS: LevelDef[] = [
     ],
     slopes: [],
     walls: [
-      ...border(),
       { cx: 82, cy: 420, w: 108, h: 16 },
       { cx: 278, cy: 420, w: 108, h: 16 },
       { cx: 82, cy: 260, w: 108, h: 16 },
@@ -252,7 +249,6 @@ export const LEVELS: LevelDef[] = [
     ],
     slopes: [],
     walls: [
-      ...border(),
       { cx: 82, cy: 530, w: 100, h: 14 },
       { cx: 278, cy: 530, w: 100, h: 14 },
       { cx: 82, cy: 195, w: 100, h: 14 },
@@ -281,7 +277,6 @@ export const LEVELS: LevelDef[] = [
     ],
     slopes: [],
     walls: [
-      ...border(),
       { cx: 46, cy: 362, w: 12, h: 492 },
       { cx: 314, cy: 362, w: 12, h: 492 },
       { cx: 92, cy: 528, w: 80, h: 14 },
@@ -329,7 +324,7 @@ export const LEVELS: LevelDef[] = [
       { x: 215, y: 165, r: 15 }
     ],
     slopes: [],
-    walls: border()
+    walls: []
   },
   {
     id: 11,
@@ -340,7 +335,7 @@ export const LEVELS: LevelDef[] = [
     goal: { x: 292, y: 108, r: 22 },
     traps: [],
     slopes: [{ shape: "bowl", cx: 178, cy: 390, r: 76, amplitude: -bowlCircularAmplitude(76) }],
-    walls: [...border(), { cx: 178, cy: 292, w: 196, h: 14 }]
+    walls: [{ cx: 178, cy: 292, w: 196, h: 14 }]
   },
   {
     id: 12,
@@ -350,18 +345,8 @@ export const LEVELS: LevelDef[] = [
     start: { x: 72, y: 575 },
     goal: { x: 285, y: 105, r: 20 },
     traps: [],
-    slopes: [
-      {
-        shape: "ramp",
-        axis: "horizontal",
-        split: 338,
-        band: 56,
-        hLow: 0,
-        hHigh: rampRiseForBand(56),
-        lowSide: "bottom"
-      }
-    ],
-    walls: [...border()]
+    slopes: [{ shape: "ramp", lowSide: "bottom", split: 338, band: 56 }],
+    walls: []
   },
   {
     id: 13,
@@ -384,7 +369,7 @@ export const LEVELS: LevelDef[] = [
         amplitude: bowlRectAmplitude(252, 96)
       }
     ],
-    walls: [...border()]
+    walls: []
   },
   {
     id: 14,
@@ -397,19 +382,8 @@ export const LEVELS: LevelDef[] = [
       { x: 140, y: 398, r: 15 },
       { x: 220, y: 398, r: 15 }
     ],
-    slopes: [
-      {
-        shape: "ramp",
-        axis: "vertical",
-        split: 158,
-        band: 48,
-        hLow: 0,
-        hHigh: rampRiseForBand(48),
-        lowSide: "left"
-      }
-    ],
+    slopes: [{ shape: "ramp", lowSide: "left", split: 158, band: 48 }],
     walls: [
-      ...border(),
       { cx: 111, cy: 398, w: 14, h: 352 },
       { cx: 249, cy: 398, w: 14, h: 352 },
       { cx: 68, cy: 324, w: 72, h: 14 },
@@ -427,6 +401,6 @@ export const LEVELS: LevelDef[] = [
     goal: { x: 180, y: 318, r: 22 },
     traps: [],
     slopes: [{ shape: "mesa", splitTop: 140, splitBottom: 512, band: 52 }],
-    walls: [...border()]
+    walls: []
   }
 ];

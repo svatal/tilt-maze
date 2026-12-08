@@ -1,6 +1,6 @@
 # Návrh 15 úrovní (tilt-maze)
 
-Logický prostor **360×640**, kulička poloměr **11** (viz `src/constants.ts`). Úrovně jsou v `src/levels.ts`. Obvodový rám desky je společný pro všechny úrovně (`PERIMETER_WALLS` v `src/constants.ts`).
+Logický prostor **360×640**, kulička poloměr **11** (viz `src/constants.ts`). Úrovně jsou v `src/levels.ts`. Pole `walls` úrovně obsahuje jen vnitřní zdi. Obvodový rám (`PERIMETER_WALLS` v `src/constants.ts`) k nim přidává `boardWalls` pro fyziku i pro BFS.
 
 ## Pravidla úrovní
 

@@ -17,12 +17,8 @@ if (E2E_HOLE_LEVEL_INDEX < 0) {
   throw new Error("LEVELS musí obsahovat alespoň jednu úroveň s pastí pro holes.spec");
 }
 const holeLvl = LEVELS[E2E_HOLE_LEVEL_INDEX];
-const TRAP = {
-  cx: holeLvl.traps[0].x,
-  cy: holeLvl.traps[0].y,
-  r: holeLvl.traps[0].r
-};
-const GOAL = { cx: holeLvl.goal.x, cy: holeLvl.goal.y, r: holeLvl.goal.r };
+const TRAP = holeLvl.traps[0];
+const GOAL = holeLvl.goal;
 const TRIGGER_FRAC = HOLE_TRIGGER_FRAC;
 const innerTrapR = holeTriggerRadius(TRAP.r);
 const innerGoalR = holeTriggerRadius(GOAL.r);
@@ -49,7 +45,7 @@ test("E2E past: okraj viditelné díry (dist≈r) nespustí animaci", async ({ p
       w.__e2ePlaceBall?.(px, py);
       w.__e2eTickHoles?.();
     },
-    { px: TRAP.cx + TRAP.r, py: TRAP.cy }
+    { px: TRAP.x + TRAP.r, py: TRAP.y }
   );
   const st = await page.evaluate(() => {
     const w = window as unknown as { __e2eHoleState?: () => { trapSinking: boolean; lastTriggerDist: number | null } };
@@ -70,7 +66,7 @@ test("E2E past: na 0.5r už není trigger (jen mezikruh)", async ({ page }) => {
       w.__e2ePlaceBall?.(px, py);
       w.__e2eTickHoles?.();
     },
-    { px: TRAP.cx + TRAP.r * 0.5, py: TRAP.cy }
+    { px: TRAP.x + TRAP.r * 0.5, py: TRAP.y }
   );
   const st = await page.evaluate(() => {
     const w = window as unknown as { __e2eHoleState?: () => { trapSinking: boolean } };
@@ -94,7 +90,7 @@ test("E2E past: na okraji silný lokální tah (≈45°) bez animace", async ({ 
         trapSinking: w.__e2eHoleState?.().trapSinking ?? true
       };
     },
-    { px: TRAP.cx + TRAP.r - 0.15, py: TRAP.cy }
+    { px: TRAP.x + TRAP.r - 0.15, py: TRAP.y }
   );
   expect(rim.trapSinking).toBe(false);
   expect(rim.mag).toBeGreaterThan(1.45);
@@ -111,7 +107,7 @@ test("E2E past: střed v 0.25r spustí propad", async ({ page }) => {
       w.__e2ePlaceBall?.(px, py);
       w.__e2eTickHoles?.();
     },
-    { px: TRAP.cx + innerTrapR * 0.7, py: TRAP.cy }
+    { px: TRAP.x + innerTrapR * 0.7, py: TRAP.y }
   );
   const st = await page.evaluate((maxR) => {
     const w = window as unknown as {
@@ -137,7 +133,7 @@ test("E2E past: rychlý průlet mimo trigger — bez propadu", async ({ page }) 
       w.__e2ePlaceBall?.(x2, y);
       w.__e2eTickHoles?.();
     },
-    { x1: TRAP.cx - 50, x2: TRAP.cx + 50, y: TRAP.cy }
+    { x1: TRAP.x - 50, x2: TRAP.x + 50, y: TRAP.y }
   );
   const st = await page.evaluate(() => {
     const w = window as unknown as { __e2eHoleState?: () => { trapSinking: boolean; lastTriggerDist: number | null } };
@@ -155,7 +151,7 @@ test("E2E past: po propadu myší bez restart", async ({ page }) => {
       w.__e2ePlaceBall?.(px, py);
       w.__e2eTickHoles?.();
     },
-    { px: TRAP.cx + innerTrapR * 0.85, py: TRAP.cy }
+    { px: TRAP.x + innerTrapR * 0.85, py: TRAP.y }
   );
   await sleep(400);
   const before = await page.evaluate(() => {
@@ -177,7 +173,7 @@ test("E2E: restart během propadu pasti", async ({ page }) => {
       w.__e2ePlaceBall?.(px, py);
       w.__e2eTickHoles?.();
     },
-    { px: TRAP.cx + innerTrapR * 0.85, py: TRAP.cy }
+    { px: TRAP.x + innerTrapR * 0.85, py: TRAP.y }
   );
   await sleep(60);
   await page.getByRole("button", { name: "Restart" }).click();
@@ -195,7 +191,7 @@ test("E2E cíl: okraj bez výhry, trigger až v 0.25r", async ({ page }) => {
       w.__e2ePlaceBall?.(px, py);
       w.__e2eTickHoles?.();
     },
-    { px: GOAL.cx + GOAL.r, py: GOAL.cy }
+    { px: GOAL.x + GOAL.r, py: GOAL.y }
   );
   expect(await page.getByText("Výhra!", { exact: false }).isVisible()).toBe(false);
 
@@ -205,7 +201,7 @@ test("E2E cíl: okraj bez výhry, trigger až v 0.25r", async ({ page }) => {
       w.__e2ePlaceBall?.(px, py);
       w.__e2eTickHoles?.();
     },
-    { px: GOAL.cx + innerGoalR * 0.85, py: GOAL.cy }
+    { px: GOAL.x + innerGoalR * 0.85, py: GOAL.y }
   );
   const st = await page.evaluate((maxR) => {
     const w = window as unknown as { __e2eHoleState?: () => { goalSettling: boolean; lastTriggerDist: number | null } };
@@ -225,7 +221,7 @@ test("E2E cíl: mezikruh + myš → výhra až u středu", async ({ page }) => {
       const w = window as unknown as { __e2ePlaceBall?: (x: number, y: number) => void };
       w.__e2ePlaceBall?.(px, py);
     },
-    { px: GOAL.cx, py: GOAL.cy + GOAL.r * 0.75 }
+    { px: GOAL.x, py: GOAL.y + GOAL.r * 0.75 }
   );
   await sleep(150);
   expect(await page.getByText("Výhra!", { exact: false }).isVisible()).toBe(false);

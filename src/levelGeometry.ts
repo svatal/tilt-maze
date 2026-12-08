@@ -9,10 +9,10 @@ import {
   FRAME_BOTTOM,
   FRAME_INNER_LEFT,
   FRAME_INNER_RIGHT,
-  FRAME_TOP,
-  PERIMETER_WALLS
+  FRAME_TOP
 } from "./constants";
 import { MAX_FLOOR_HEIGHT_GRAD, floorHeightGradient } from "./floorHeight";
+import type { HoleDef } from "./holeSlope";
 import {
   auditShortestPathClearance,
   hasClearStraightCorridor,
@@ -22,7 +22,7 @@ import {
   pathToGoalLengthRatio,
   shortestPathVisitsRect
 } from "./levelSolvability";
-import type { LevelDef, LevelRule, WallDef } from "./levels";
+import { boardWalls, type LevelDef, type LevelRule, type WallDef } from "./levels";
 
 /** Kulička (⌀ 2r + rezerva) neprojede užší štěrbinou ani kratším volným úsekem. */
 const NARROW_FACE_GAP_MAX = 2 * BALL_RADIUS + 4;
@@ -30,20 +30,6 @@ const NARROW_FACE_GAP_MAX = 2 * BALL_RADIUS + 4;
 const WALL_EPS = 0.5;
 /** Min. mezera mezi obrysem pasti a obdélníkem zdi (logická kolize — ne vizuální halo). */
 const TRAP_WALL_CLEARANCE = 1;
-
-function isPerimeterWall(w: WallDef): boolean {
-  return PERIMETER_WALLS.some(
-    (p) =>
-      Math.abs(p.cx - w.cx) < WALL_EPS &&
-      Math.abs(p.cy - w.cy) < WALL_EPS &&
-      Math.abs(p.w - w.w) < WALL_EPS &&
-      Math.abs(p.h - w.h) < WALL_EPS
-  );
-}
-
-function interiorWalls(lvl: LevelDef): WallDef[] {
-  return lvl.walls.filter((w) => !isPerimeterWall(w));
-}
 
 const TYPICAL_WALL_THICKNESS = 14;
 
@@ -60,7 +46,7 @@ function wallAabbOverlapDepth(a: WallDef, b: WallDef): { ox: number; oy: number 
 
 /** Vnitřní zdi nesmí do sebe přesahovat více než jako čisté T-spoje (≈ tloušťka segmentu). */
 function interiorWallOverlapViolations(lvl: LevelDef): string[] {
-  const walls = interiorWalls(lvl);
+  const walls = lvl.walls;
   const viol: string[] = [];
   const T = TYPICAL_WALL_THICKNESS;
   for (let i = 0; i < walls.length; i++) {
@@ -112,7 +98,7 @@ function isVerticalSlab(w: WallDef): boolean {
  * ale štěrbina je úzká — logická chyba, ne záměrná chodba (ty jsou ≥ DOOR/GAP).
  */
 function narrowWallFaceGapViolations(lvl: LevelDef): string[] {
-  const walls = lvl.walls;
+  const walls = boardWalls(lvl);
   const viol: string[] = [];
   const maxG = NARROW_FACE_GAP_MAX;
   const hz = walls.filter(isHorizontalSlab);
@@ -201,7 +187,7 @@ function narrowWallFaceGapViolations(lvl: LevelDef): string[] {
 
 /** Past (kruh) protíná obdélník zdi, pokud vzdálenost středů < r + tolerance. */
 function trapOverlapsWall(
-  trap: { x: number; y: number; r: number },
+  trap: HoleDef,
   wall: WallDef,
   clearance: number = TRAP_WALL_CLEARANCE
 ): boolean {
@@ -216,7 +202,7 @@ function trapOverlapsWall(
 
 function trapOverlapsAnyWall(lvl: LevelDef, clearance: number = TRAP_WALL_CLEARANCE): boolean {
   for (const t of lvl.traps) {
-    for (const w of lvl.walls) {
+    for (const w of boardWalls(lvl)) {
       if (trapOverlapsWall(t, w, clearance)) return true;
     }
   }
@@ -283,10 +269,8 @@ function ruleProblem(lvl: LevelDef, rule: LevelRule): string | null {
       return goalAcrossBoardProblem(lvl);
     case "noTraps":
       return lvl.traps.length > 0 ? `${lvl.traps.length} pastí` : null;
-    case "noInteriorWalls": {
-      const n = interiorWalls(lvl).length;
-      return n > 0 ? `${n} vnitřních zdí` : null;
-    }
+    case "noInteriorWalls":
+      return lvl.walls.length > 0 ? `${lvl.walls.length} vnitřních zdí` : null;
     case "minTraps":
       return lvl.traps.length < rule.n ? `${lvl.traps.length} pastí < ${rule.n}` : null;
     case "minSlopes":

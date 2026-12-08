@@ -5,7 +5,7 @@
 
 import { BALL_RADIUS } from "./constants";
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from "./constants";
-import type { LevelDef } from "./levels";
+import { boardWalls, type LevelDef, type WallDef } from "./levels";
 
 const MARGIN = 2;
 /** Hrubá mřížka pro rychlou kontrolu; detailnější pro měření délky trasy. */
@@ -23,7 +23,7 @@ function pointRectDist(px: number, py: number, cx: number, cy: number, hw: numbe
   return Math.hypot(adx, ady);
 }
 
-function circleWallBlocked(px: number, py: number, radius: number, walls: LevelDef["walls"]): boolean {
+function circleWallBlocked(px: number, py: number, radius: number, walls: WallDef[]): boolean {
   if (px < radius + MARGIN || px > DESIGN_WIDTH - radius - MARGIN || py < radius + MARGIN || py > DESIGN_HEIGHT - radius - MARGIN) {
     return true;
   }
@@ -47,7 +47,7 @@ function circleTrapOverlaps(px: number, py: number, radius: number, lvl: LevelDe
 
 /** Je bod ve „volném“ prostoru (kulička se sem vejde a není v díře)? */
 export function isFreePoint(px: number, py: number, radius: number, lvl: LevelDef): boolean {
-  if (circleWallBlocked(px, py, radius, lvl.walls)) return false;
+  if (circleWallBlocked(px, py, radius, boardWalls(lvl))) return false;
   if (circleTrapOverlaps(px, py, radius, lvl)) return false;
   return true;
 }
@@ -161,7 +161,7 @@ function bfsTraverse(
   return { solved: false, dist: null };
 }
 
-function wallSurfaceClearance(px: number, py: number, ballRadius: number, walls: LevelDef["walls"]): number {
+function wallSurfaceClearance(px: number, py: number, ballRadius: number, walls: WallDef[]): number {
   let minD = Number.POSITIVE_INFINITY;
   for (const w of walls) {
     const hw = w.w / 2;
@@ -182,7 +182,7 @@ function trapSurfaceClearance(px: number, py: number, ballRadius: number, lvl: L
 }
 
 /** Odhad šířky vodorovné „úžiny“ (vzdálenost obličí vlevo/vpravo). */
-function horizontalCorridorWidth(px: number, py: number, walls: LevelDef["walls"]): number {
+function horizontalCorridorWidth(px: number, py: number, walls: WallDef[]): number {
   let left = Number.POSITIVE_INFINITY;
   let right = Number.POSITIVE_INFINITY;
   for (const w of walls) {
@@ -256,13 +256,14 @@ export function auditShortestPathClearance(lvl: LevelDef, clearancePx: number): 
   const samples = pathRouteSamples(lvl, clearancePx);
   if (!samples.length) return null;
 
+  const walls = boardWalls(lvl);
   let minWall = Number.POSITIVE_INFINITY;
   let minTrap = Number.POSITIVE_INFINITY;
   let minCorridor = Number.POSITIVE_INFINITY;
   for (const { x: px, y: py } of samples) {
-    minWall = Math.min(minWall, wallSurfaceClearance(px, py, BALL_RADIUS, lvl.walls));
+    minWall = Math.min(minWall, wallSurfaceClearance(px, py, BALL_RADIUS, walls));
     minTrap = Math.min(minTrap, trapSurfaceClearance(px, py, BALL_RADIUS, lvl));
-    minCorridor = Math.min(minCorridor, horizontalCorridorWidth(px, py, lvl.walls));
+    minCorridor = Math.min(minCorridor, horizontalCorridorWidth(px, py, walls));
   }
   return { minWallSurfaceClearance: minWall, minTrapSurfaceClearance: minTrap, minCorridorFaceWidth: minCorridor };
 }

@@ -14,7 +14,7 @@ import {
   type HoleDef
 } from "../src/holeSlope";
 
-const goal: HoleDef = { cx: 100, cy: 100, r: 20 };
+const goal: HoleDef = { x: 100, y: 100, r: 20 };
 const R = goal.r;
 
 const rimMag = TILT_SIN_SCALE * Math.sin((HOLE_RIM_ANGLE_DEG * Math.PI) / 180);
@@ -73,7 +73,7 @@ describe("composeBoardAndHoleTilts", () => {
   });
 
   it("past táhne ke svému středu stejně jako cíl: d=10, r=20 → 2,2·sin(22,5°)", () => {
-    const trap: HoleDef = { cx: 125, cy: 100, r: 20 };
+    const trap: HoleDef = { x: 125, y: 100, r: 20 };
     const c = composeBoardAndHoleTilts(0, 0, 115, 100, null, [trap]);
     expect(c.ax).toBeCloseTo(0.8419, 4);
     expect(c.ay).toBe(0);

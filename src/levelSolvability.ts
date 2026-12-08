@@ -357,11 +357,3 @@ export function pathToGoalLengthRatio(lvl: LevelDef, ballRadius: number = BALL_R
   if (path == null || straight < 1) return null;
   return path / straight;
 }
-
-export function assertAllLevelsSolvable(levels: LevelDef[]): void {
-  for (const l of levels) {
-    if (!isLevelSolvable(l)) {
-      throw new Error(`Úroveň ${l.id} (${l.name}) není BFS řešitelná s poloměrem ${BALL_RADIUS}.`);
-    }
-  }
-}

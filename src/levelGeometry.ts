@@ -2,7 +2,7 @@
  * Společná geometrie desky a pomocné kontroly úrovní (testy, validace).
  */
 
-import { BALL_RADIUS, DESIGN_HEIGHT, DESIGN_WIDTH } from "./constants";
+import { BALL_RADIUS, DESIGN_HEIGHT, DESIGN_WIDTH, PERIMETER_WALLS } from "./constants";
 import {
   hasClearStraightCorridor,
   isFreePoint,
@@ -11,25 +11,8 @@ import {
 } from "./levelSolvability";
 import type { LevelDef, WallDef } from "./levels";
 
-/** Vnitřní hrany obvodu (souřadnice odpovídají středům segmentů). */
-export const FRAME_TOP = 32;
-export const FRAME_BOTTOM = 608;
-export const FRAME_INNER_LEFT = 32;
-export const FRAME_INNER_RIGHT = 328;
-const FRAME_H_SPAN = FRAME_BOTTOM - FRAME_TOP;
-
 /** Kulička nesmí protéct štěrbinou mezi tvářemi zdí (viz testy úrovní). */
 export const NARROW_FACE_GAP_MAX = 2 * BALL_RADIUS + 4;
-
-/** Vodorovné úseky do rohů (svislé segmenty končí na y=32 / y=608). */
-const PERIMETER_H_SPAN = 344;
-
-export const PERIMETER_WALLS: WallDef[] = [
-  { cx: 180, cy: 20, w: PERIMETER_H_SPAN, h: 24 },
-  { cx: 180, cy: 620, w: PERIMETER_H_SPAN, h: 24 },
-  { cx: 20, cy: 320, w: 24, h: FRAME_H_SPAN },
-  { cx: 340, cy: 320, w: 24, h: FRAME_H_SPAN }
-];
 
 const WALL_EPS = 0.5;
 /** Min. mezera mezi obrysem pasti a obdélníkem zdi (logická kolize — ne vizuální halo). */

@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { PERIMETER_WALLS } from "../src/constants";
 import { MAX_FLOOR_HEIGHT_GRAD, bowlCircularAmplitude, maxFloorHeightGradientMagnitude } from "../src/floorHeight";
-import {
-  PERIMETER_WALLS,
-  interiorWallOverlapViolations,
-  narrowWallFaceGapViolations,
-  validateLevelSet
-} from "../src/levelGeometry";
+import { interiorWallOverlapViolations, narrowWallFaceGapViolations, validateLevelSet } from "../src/levelGeometry";
 import { isLevelSolvable } from "../src/levelSolvability";
 import { LEVELS, type LevelDef, type WallDef } from "../src/levels";
 

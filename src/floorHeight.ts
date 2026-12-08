@@ -4,13 +4,14 @@
  */
 
 import { composeBoardAndHoleTilts, TILT_SIN_SCALE, type HoleDef } from "./holeSlope";
-import { DESIGN_HEIGHT, DESIGN_WIDTH } from "./constants";
 import {
+  DESIGN_HEIGHT,
+  DESIGN_WIDTH,
   FRAME_BOTTOM,
   FRAME_INNER_LEFT,
   FRAME_INNER_RIGHT,
   FRAME_TOP
-} from "./levelGeometry";
+} from "./constants";
 
 export type FloorBowlCircle = {
   shape: "bowl";

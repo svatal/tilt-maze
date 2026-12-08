@@ -15,7 +15,7 @@ import {
   FRAME_INNER_RIGHT,
   FRAME_TOP,
   PERIMETER_WALLS
-} from "./levelGeometry";
+} from "./constants";
 
 export type WallDef = { cx: number; cy: number; w: number; h: number };
 

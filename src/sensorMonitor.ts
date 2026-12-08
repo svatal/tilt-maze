@@ -4,7 +4,6 @@
  */
 
 export const NO_VALID_DATA_MS = 1800;
-export const ZERO_STALL_MS = 1800;
 export const MOTION_MAG_EPS = 0.25;
 export const ORIENT_ANGLE_EPS = 0.35;
 
@@ -61,11 +60,6 @@ export class SensorMonitor {
   /** Naposledy, kdy měl vzorek rozumnou amplitudu (tilt použitelný) */
   lastValidSampleAt = 0;
 
-  lastMotionEventAt = 0;
-  lastOrientEventAt = 0;
-
-  private motionMagHistory: number[] = [];
-
   permAccel: PermissionState | "unsupported" = "unsupported";
   permGyro: PermissionState | "unsupported" = "unsupported";
   permMag: PermissionState | "unsupported" = "unsupported";
@@ -74,9 +68,6 @@ export class SensorMonitor {
   start(at: number): void {
     this.startedAt = at;
     this.lastValidSampleAt = 0;
-    this.lastMotionEventAt = 0;
-    this.lastOrientEventAt = 0;
-    this.motionMagHistory = [];
     this.hadRealSensorValid = false;
   }
 
@@ -118,7 +109,6 @@ export class SensorMonitor {
 
   recordOrientation(e: DeviceOrientationEvent, at: number): void {
     this.orientEvents += 1;
-    this.lastOrientEventAt = at;
 
     const g = e.gamma;
     const b = e.beta;
@@ -135,7 +125,6 @@ export class SensorMonitor {
 
   recordMotion(e: DeviceMotionEvent, at: number): void {
     this.motionEvents += 1;
-    this.lastMotionEventAt = at;
 
     const g = e.accelerationIncludingGravity;
     if (!g || !fin(g.x) || !fin(g.y)) return;
@@ -148,7 +137,6 @@ export class SensorMonitor {
 
     const z = fin(g.z) ? g.z! : 0;
     const mag = Math.hypot(g.x, g.y, z);
-    this.pushMotionMag(mag);
 
     const mostlyZeros = Math.abs(g.x) < 1e-6 && Math.abs(g.y) < 1e-6 && Math.abs(z) < 1e-6;
     if (mostlyZeros) return;
@@ -208,7 +196,6 @@ export class SensorMonitor {
     }
 
     const elapsed = now - this.startedAt;
-    if (elapsed < 450) return "ok";
     if (elapsed < NO_VALID_DATA_MS) return "ok";
 
     const noDomEvents =
@@ -221,16 +208,6 @@ export class SensorMonitor {
       return "no_sensors_desktop";
     }
 
-    if (this.motionEvents >= 2 && this.motionValid === 0) {
-      if (this.motionStuckNear9_81() || this.allMotionRecentNearZero()) {
-        return "sensor_blocked_or_invalid";
-      }
-    }
-
-    if (this.orientEvents >= 3 && this.orientValid === 0) {
-      return "sensor_blocked_or_invalid";
-    }
-
     if (this.motionEvents > 0 || this.orientEvents > 0 || this.gsReadings > 0 || this.gsErrors > 0) {
       return "sensor_blocked_or_invalid";
     }
@@ -241,30 +218,6 @@ export class SensorMonitor {
   shouldWarnNoValidData(now: number, manualInputActive: boolean): boolean {
     if (manualInputActive) return false;
     return this.classifySensorIssue(now) !== "ok";
-  }
-
-  private pushMotionMag(mag: number): void {
-    this.motionMagHistory.push(mag);
-    if (this.motionMagHistory.length > 14) this.motionMagHistory.shift();
-  }
-
-  private variance(a: number[]): number {
-    if (a.length < 3) return Infinity;
-    const mean = a.reduce((s, v) => s + v, 0) / a.length;
-    return a.reduce((s, v) => s + (v - mean) ** 2, 0) / a.length;
-  }
-
-  private motionStuckNear9_81(): boolean {
-    if (this.motionMagHistory.length < 8) return false;
-    const v = this.variance(this.motionMagHistory);
-    const mean = this.motionMagHistory.reduce((s, x) => s + x, 0) / this.motionMagHistory.length;
-    return v < 0.05 && Math.abs(mean - 9.81) < 0.35;
-  }
-
-  private allMotionRecentNearZero(): boolean {
-    const g = this.lastGrav;
-    if (!g) return false;
-    return Math.abs(g.x) < 1e-5 && Math.abs(g.y) < 1e-5;
   }
 }
 

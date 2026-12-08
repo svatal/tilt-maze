@@ -6,8 +6,6 @@ import {
 
 export type MouseTiltInputOptions = {
   getPlayArea: () => PlayAreaRect;
-  /** Element nad kterým nechceme zachytávat (HUD, start, win) */
-  isUiTarget: (el: EventTarget | null) => boolean;
   onArmedChange?: (armed: boolean) => void;
   onPointerTiltChange?: (x: number, y: number, nx: number, ny: number, active: boolean) => void;
 };
@@ -39,7 +37,6 @@ export class MouseTiltInput {
 
   constructor(private readonly options: MouseTiltInputOptions) {
     window.addEventListener("pointermove", this.onPointerMove, { passive: true });
-    window.addEventListener("pointerdown", this.onPointerDown, { passive: true });
     window.addEventListener("pointerleave", this.onPointerLeave);
     window.addEventListener("blur", this.onBlur);
     window.addEventListener("focus", this.onFocus);
@@ -48,7 +45,6 @@ export class MouseTiltInput {
 
   destroy(): void {
     window.removeEventListener("pointermove", this.onPointerMove);
-    window.removeEventListener("pointerdown", this.onPointerDown);
     window.removeEventListener("pointerleave", this.onPointerLeave);
     window.removeEventListener("blur", this.onBlur);
     window.removeEventListener("focus", this.onFocus);
@@ -120,10 +116,6 @@ export class MouseTiltInput {
       e.preventDefault();
       this.setArmed(false);
     }
-  };
-
-  private readonly onPointerDown = (e: PointerEvent): void => {
-    if (this.options.isUiTarget(e.target)) return;
   };
 
   private readonly onPointerMove = (e: PointerEvent): void => {

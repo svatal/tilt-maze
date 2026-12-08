@@ -4,7 +4,6 @@ import { LEVELS, type LevelDef } from "../levels";
 import { TiltController } from "../tilt";
 import {
   hasShownDesktopSensorHint,
-  hasValidSensorRecovery,
   markUserDismissedSensorBanner,
   markValidSensorRecovery,
   recordSensorBannerShown,
@@ -141,7 +140,6 @@ export class GameScene extends Phaser.Scene {
 
     this.tilt = new TiltController({
       getPlayArea: () => this.getPlayArea(),
-      isUiTarget: (el) => this.isOverlayUiTarget(el),
       onMouseArmedChange: (armed) => this.onMouseArmedChanged(armed),
       onMouseTiltVisual: (nx, ny, active) => this.mouseOverlay?.updateTilt(nx, ny, active),
       onSensorDesktopHint: () => this.maybeShowDesktopSensorHint(),
@@ -548,16 +546,6 @@ export class GameScene extends Phaser.Scene {
     return playAreaFromCanvasBounds({ x: b.x, y: b.y, width: b.width, height: b.height });
   }
 
-  private isOverlayUiTarget(el: EventTarget | null): boolean {
-    if (!(el instanceof Node)) return false;
-    const ui = document.getElementById("tilt-maze-ui");
-    if (ui?.contains(el)) return true;
-    if (this.sensorBanner?.contains(el)) return true;
-    const menuHelp = document.getElementById("tilt-maze-help");
-    if (menuHelp?.contains(el)) return true;
-    return false;
-  }
-
   private onMouseArmedChanged(armed: boolean): void {
     this.btnMouseToggle?.setAttribute("aria-pressed", String(armed));
     this.btnMouseToggle?.classList.toggle(gameStyles.mouseArmedActive, armed);
@@ -599,13 +587,7 @@ export class GameScene extends Phaser.Scene {
 
   private maybeShowFullSensorWarning(): void {
     if (!shouldShowSensorBannerKind(this.sensorStorage, "full_warning")) return;
-    if (
-      hasShownDesktopSensorHint(this.sensorStorage) &&
-      !hasValidSensorRecovery(this.sensorStorage) &&
-      !this.tilt.monitor.hadRealSensorValid
-    ) {
-      return;
-    }
+    if (hasShownDesktopSensorHint(this.sensorStorage) && !this.tilt.monitor.hadRealSensorValid) return;
     recordSensorBannerShown(this.sensorStorage, "full_warning");
 
     this.removeSensorBanner();
@@ -664,6 +646,7 @@ export class GameScene extends Phaser.Scene {
     this.playSession++;
     this.running = false;
     this.tilt?.setMouseArmed(false);
+    this.tilt?.stopSensors();
     this.cancelTerminalMotion();
     this.removeSensorBanner();
     this.uiRoot = null!;
@@ -685,7 +668,6 @@ export class GameScene extends Phaser.Scene {
   private async finishBeginPlay(session: number): Promise<void> {
     await this.tilt.startSensors();
     if (session !== this.playSession) return;
-    this.tilt.calibrate();
 
     const el = document.documentElement;
     void (async () => {

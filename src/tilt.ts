@@ -23,6 +23,8 @@ type GravitySensorCtor = new (opts?: { frequency?: number }) => {
 
 export type TiltOutput = { ax: number; ay: number };
 
+type PermissionRequester = { requestPermission?: () => Promise<"granted" | "denied"> };
+
 export type TiltControllerOptions = {
   /** Desktop / žádné DOM senzory — krátká nápověda (jednou v relaci řeší UI) */
   onSensorDesktopHint?: () => void;
@@ -31,27 +33,25 @@ export type TiltControllerOptions = {
   /** Přišla platná data ze senzoru — skrýt banner a už nezobrazovat */
   onSensorDataRecovered?: () => void;
   getPlayArea?: () => PlayAreaRect;
-  isUiTarget?: (el: EventTarget | null) => boolean;
   onMouseArmedChange?: (armed: boolean) => void;
   onMouseTiltVisual?: (nx: number, ny: number, active: boolean) => void;
 };
 
 export async function requestIOSMotionPermission(): Promise<boolean> {
-  const DO = DeviceOrientationEvent as unknown as {
-    requestPermission?: () => Promise<"granted" | "denied">;
-  };
-  const DM = DeviceMotionEvent as unknown as {
-    requestPermission?: () => Promise<"granted" | "denied">;
+  // Chromium mimo zabezpečený kontext (např. HTTP na IP v LAN) oba konstruktory nemá.
+  const { DeviceOrientationEvent: DO, DeviceMotionEvent: DM } = globalThis as unknown as {
+    DeviceOrientationEvent?: PermissionRequester;
+    DeviceMotionEvent?: PermissionRequester;
   };
   let ok = true;
-  if (typeof DO.requestPermission === "function") {
+  if (DO && typeof DO.requestPermission === "function") {
     try {
       ok = (await DO.requestPermission()) === "granted";
     } catch {
       ok = false;
     }
   }
-  if (ok && typeof DM.requestPermission === "function") {
+  if (ok && DM && typeof DM.requestPermission === "function") {
     try {
       await DM.requestPermission();
     } catch {
@@ -83,7 +83,8 @@ export class TiltController {
 
   private calGamma = 0;
   private calBeta = 0;
-  private listening = false;
+  /** Každý start a stop ho zvýší. Start po await pozná, že ho mezitím někdo zrušil nebo nahradil. */
+  private sensorGeneration = 0;
   private stopGravitySensor: (() => void) | null = null;
   private healthTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -98,7 +99,6 @@ export class TiltController {
     if (options.getPlayArea) {
       this.mouseInput = new MouseTiltInput({
         getPlayArea: options.getPlayArea,
-        isUiTarget: options.isUiTarget ?? (() => false),
         onArmedChange: (a) => options.onMouseArmedChange?.(a),
         onPointerTiltChange: (x, y, nx, ny, active) => {
           void x;
@@ -113,7 +113,7 @@ export class TiltController {
     window.removeEventListener("keydown", this.onKeyDown);
     this.mouseInput?.destroy();
     this.mouseInput = null;
-    this.teardownSensors();
+    this.stopSensors();
   }
 
   getSensorSnapshot() {
@@ -132,24 +132,17 @@ export class TiltController {
     this.mouseInput?.toggleArmed();
   }
 
-  isDesktopInputOverride(): boolean {
-    return this.isMouseArmed();
-  }
-
-  private teardownSensors(): void {
-    if (this.listening) {
-      window.removeEventListener("deviceorientation", this.onOrientation as EventListener);
-      window.removeEventListener("devicemotion", this.onMotion as EventListener);
-      this.listening = false;
-    }
+  /** Idempotentní: odebere posluchače, časovač i GravitySensor a zruší rozběhnutý startSensors. */
+  stopSensors(): void {
+    this.sensorGeneration++;
+    window.removeEventListener("deviceorientation", this.onOrientation as EventListener);
+    window.removeEventListener("devicemotion", this.onMotion as EventListener);
     if (this.healthTimer) {
       clearInterval(this.healthTimer);
       this.healthTimer = null;
     }
-    if (this.stopGravitySensor) {
-      this.stopGravitySensor();
-      this.stopGravitySensor = null;
-    }
+    this.stopGravitySensor?.();
+    this.stopGravitySensor = null;
   }
 
   private markActivityFromMouse(): void {
@@ -186,6 +179,7 @@ export class TiltController {
     onSensorDataStale?.();
   }
 
+  /** Aktuální poloha telefonu se stane nulovou. Volá se jen z tlačítka Kalibrovat. */
   calibrate(): void {
     if (this.lastGamma !== null) this.calGamma = this.lastGamma;
     if (this.lastBeta !== null) this.calBeta = this.lastBeta;
@@ -196,10 +190,13 @@ export class TiltController {
     this.calGsZ = this.gsZ;
   }
 
+  /** Idempotentní: předchozí běh (i nedokončený) nejdřív zastaví. */
   async startSensors(): Promise<void> {
-    this.teardownSensors();
+    this.stopSensors();
+    const generation = this.sensorGeneration;
 
     const perms = await querySensorPermissions();
+    if (generation !== this.sensorGeneration) return;
     this.monitor.setPermissionStates(perms.accel, perms.gyro, perms.mag);
 
     const t0 = performance.now();
@@ -207,20 +204,19 @@ export class TiltController {
 
     window.addEventListener("deviceorientation", this.onOrientation as EventListener, { passive: true });
     window.addEventListener("devicemotion", this.onMotion as EventListener, { passive: true });
-    this.listening = true;
 
     this.lastOrientTs = 0;
     this.lastMotionTs = 0;
     this.lastGravSensorTs = 0;
 
-    await this.tryInitGravitySensor();
+    this.tryInitGravitySensor();
 
     if (this.options.onSensorDataStale) {
       this.healthTimer = setInterval(() => this.checkSensorHealth(), HEALTH_INTERVAL_MS);
     }
   }
 
-  private async tryInitGravitySensor(): Promise<void> {
+  private tryInitGravitySensor(): void {
     const GravitySensor = (globalThis as unknown as { GravitySensor?: GravitySensorCtor }).GravitySensor;
     if (typeof GravitySensor !== "function") {
       this.monitor.setGravityConstructorResult(false);

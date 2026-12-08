@@ -1,7 +1,5 @@
 /** Analogové naklonění z pozice kurzoru vůči středu herní plochy (před vyhlazením). */
 
-import type { TiltSampleInput } from "./tiltMapping";
-
 export const MOUSE_MAX_FORCE = 1.2;
 export const MOUSE_DEAD_ZONE = 0.07;
 
@@ -89,18 +87,6 @@ export function playAreaFromCanvasBounds(bounds: {
     width: bounds.width,
     height: bounds.height
   };
-}
-
-export function hasRecentSensorData(s: Pick<TiltSampleInput, "lastOrientTs" | "lastMotionTs" | "lastGravSensorTs" | "hasGravitySample" | "lastGamma" | "lastBeta" | "now" | "gravX" | "gravY" | "calGravX" | "calGravY">): boolean {
-  const recentOrient = s.lastOrientTs > 0 && s.now - s.lastOrientTs < 550;
-  const recentMotion = s.lastMotionTs > 0 && s.now - s.lastMotionTs < 550;
-  const recentGs = s.hasGravitySample && s.now - s.lastGravSensorTs < 600;
-  const haveOrientBoth = s.lastGamma !== null && s.lastBeta !== null && recentOrient;
-  const haveOrientGamma = s.lastGamma !== null && recentOrient;
-  const haveMotion =
-    recentMotion &&
-    (Math.abs(s.gravX - s.calGravX) > 0.08 || Math.abs(s.gravY - s.calGravY) > 0.08);
-  return haveOrientBoth || haveOrientGamma || haveMotion || recentGs;
 }
 
 export type MouseArbitrationInput = {

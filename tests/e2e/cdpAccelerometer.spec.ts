@@ -42,18 +42,6 @@ test("E2E: CDP accelerometer override → devicemotion tilt", async ({ browser }
     await clearCdpTilt(page);
     await sleep(700);
 
-    // The first sample after level start is the neutral pose: start with the phone flat.
-    await cdp.send("Emulation.setSensorOverrideReadings", {
-      type: "accelerometer",
-      reading: { xyz: { x: 0, y: 0, z: 9.81 } }
-    });
-    await page.waitForFunction(() => {
-      const scene = (window as unknown as {
-        __tiltMazeScene?: { tilt: { getSensorSnapshot: () => { motionEvents: number } } };
-      }).__tiltMazeScene;
-      return (scene?.tilt.getSensorSnapshot().motionEvents ?? 0) > 0;
-    });
-
     const xyz = { x: 0.4, y: 5.8, z: 9.81 };
     for (let i = 0; i < 25; i++) {
       await cdp.send("Emulation.setSensorOverrideReadings", {

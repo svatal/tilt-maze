@@ -672,7 +672,6 @@ export class GameScene extends Phaser.Scene {
   private async finishBeginPlay(session: number): Promise<void> {
     await this.tilt.startSensors();
     if (session !== this.playSession) return;
-    this.tilt.calibrate();
 
     const el = document.documentElement;
     void (async () => {

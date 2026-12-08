@@ -49,13 +49,15 @@ describe("TiltController: životní cyklus senzorů", () => {
     vi.unstubAllGlobals();
   });
 
-  it("kalibrace při startu čeká na první vzorek orientace", async () => {
+  it("start senzorů polohu nevynuluje, kalibrace vezme aktuální polohu", async () => {
     const c = new TiltController();
     await c.startSensors();
-    c.calibrate();
 
     virtualTime = 100;
     win.dispatch("deviceorientation", { gamma: 0, beta: 20 });
+    expect(settle(c).ay).toBeCloseTo(Math.sin((20 * Math.PI) / 180) * 2.2, 2);
+
+    c.calibrate();
     const held = settle(c);
     expect(Math.abs(held.ax)).toBeLessThan(0.01);
     expect(Math.abs(held.ay)).toBeLessThan(0.01);

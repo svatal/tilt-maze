@@ -8,7 +8,6 @@ import {
   assertMenuHiddenAfterPlay,
   clearCdpTilt,
   driveCdpTiltToLevel1Goal,
-  NEAR_FLAT_START,
   startGameFromMenu
 } from "./helpers/playwrightTilt";
 
@@ -35,7 +34,7 @@ async function assertBuildLabel(page: Page): Promise<void> {
 }
 
 async function finishLevel1(page: Page, shotPrefix: string): Promise<void> {
-  await startGameFromMenu(page, 0, "", NEAR_FLAT_START);
+  await startGameFromMenu(page, 0, "", { beta: 12, gamma: 8 });
   await assertMenuHiddenAfterPlay(page);
   await assertBuildLabel(page);
 

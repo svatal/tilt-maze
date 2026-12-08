@@ -21,19 +21,23 @@ test.beforeAll(() => {
   }
 });
 
-test("E2E: první start úrovně s nakloněným telefonem bere tuto polohu jako nulu", async ({ page }) => {
+test("E2E: start s nakloněným telefonem polohu nevynuluje, tlačítko Kalibrovat ano", async ({ page }) => {
   await startGameFromMenu(page, 0, "", { beta: 20, gamma: 0 });
   await page.waitForFunction(() => {
     const scene = (window as unknown as { __tiltMazeScene?: SceneTilt }).__tiltMazeScene;
     return (scene?.tilt.getSensorSnapshot().orientValid ?? 0) > 0;
   });
-  const tilt = await page.evaluate(() => {
-    const scene = (window as unknown as { __tiltMazeScene?: SceneTilt }).__tiltMazeScene!;
-    let out = { ax: 0, ay: 0 };
-    for (let i = 0; i < 60; i++) out = scene.tilt.update(16, 1);
-    return out;
-  });
-  expect(Math.hypot(tilt.ax, tilt.ay)).toBeLessThan(0.05);
+  const settle = () =>
+    page.evaluate(() => {
+      const scene = (window as unknown as { __tiltMazeScene?: SceneTilt }).__tiltMazeScene!;
+      let out = { ax: 0, ay: 0 };
+      for (let i = 0; i < 60; i++) out = scene.tilt.update(16, 1);
+      return out;
+    });
+  expect(Math.hypot(...Object.values(await settle()))).toBeGreaterThan(0.5);
+
+  await page.locator("#btn-cal").click();
+  expect(Math.hypot(...Object.values(await settle()))).toBeLessThan(0.05);
 });
 
 test("E2E: po návratu do menu kontrola senzorů neukáže banner přes menu", async ({ page }) => {

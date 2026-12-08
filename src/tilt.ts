@@ -23,8 +23,6 @@ type GravitySensorCtor = new (opts?: { frequency?: number }) => {
 
 export type TiltOutput = { ax: number; ay: number };
 
-type SensorSource = "orientation" | "motion" | "gravity";
-
 type PermissionRequester = { requestPermission?: () => Promise<"granted" | "denied"> };
 
 export type TiltControllerOptions = {
@@ -85,8 +83,6 @@ export class TiltController {
 
   private calGamma = 0;
   private calBeta = 0;
-  /** Zdroje, jejichž příští platný vzorek se stane nulovou polohou. */
-  private readonly baselinePending = new Set<SensorSource>();
   /** Každý start a stop ho zvýší. Start po await pozná, že ho mezitím někdo zrušil nebo nahradil. */
   private sensorGeneration = 0;
   private stopGravitySensor: (() => void) | null = null;
@@ -183,12 +179,15 @@ export class TiltController {
     onSensorDataStale?.();
   }
 
-  /**
-   * Příští platný vzorek každého zdroje se stane nulovou polohou.
-   * Po startu úrovně ještě žádný vzorek nepřišel, takže čekáme na první.
-   */
+  /** Aktuální poloha telefonu se stane nulovou. Volá se jen z tlačítka Kalibrovat. */
   calibrate(): void {
-    this.baselinePending.add("orientation").add("motion").add("gravity");
+    if (this.lastGamma !== null) this.calGamma = this.lastGamma;
+    if (this.lastBeta !== null) this.calBeta = this.lastBeta;
+    this.calGravX = this.gravX;
+    this.calGravY = this.gravY;
+    this.calGsX = this.gsX;
+    this.calGsY = this.gsY;
+    this.calGsZ = this.gsZ;
   }
 
   /** Idempotentní: předchozí běh (i nedokončený) nejdřív zastaví. */
@@ -230,11 +229,6 @@ export class TiltController {
         this.gsX = s.x;
         this.gsY = s.y;
         this.gsZ = s.z;
-        if (this.baselinePending.delete("gravity")) {
-          this.calGsX = s.x;
-          this.calGsY = s.y;
-          this.calGsZ = s.z;
-        }
         this.hasGravitySample = true;
         this.lastGravSensorTs = at;
         this.monitor.recordGravityReading(s.x, s.y, s.z, at);
@@ -275,10 +269,6 @@ export class TiltController {
     }
     if (ok) {
       this.lastOrientTs = at;
-      if (this.baselinePending.delete("orientation")) {
-        if (this.lastGamma !== null) this.calGamma = this.lastGamma;
-        if (this.lastBeta !== null) this.calBeta = this.lastBeta;
-      }
       if (this.monitor.hadRealSensorValid) this.options.onSensorDataRecovered?.();
     }
   };
@@ -292,10 +282,6 @@ export class TiltController {
     this.gravX = g.x;
     this.gravY = g.y;
     this.lastMotionTs = at;
-    if (this.baselinePending.delete("motion")) {
-      this.calGravX = g.x;
-      this.calGravY = g.y;
-    }
   };
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {

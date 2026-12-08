@@ -2,7 +2,7 @@ import { expect, test } from "./tiltTest";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clearCdpTilt, NEAR_FLAT_START, setCdpTilt, startGameFromMenu } from "./helpers/playwrightTilt";
+import { clearCdpTilt, setCdpTilt, startGameFromMenu } from "./helpers/playwrightTilt";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "../..");
@@ -79,7 +79,7 @@ test("E2E: zapnutá myš ignoruje deviceorientation; po vypnutí senzor platí",
   });
   const page = await context.newPage();
   try {
-    await startGameFromMenu(page, 0, "", NEAR_FLAT_START);
+    await startGameFromMenu(page, 0);
 
     await setCdpTilt(page, { beta: 28, gamma: 5 });
     await sleep(200);

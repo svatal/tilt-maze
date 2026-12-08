@@ -35,10 +35,6 @@ const WALL_EPS = 0.5;
 /** Min. mezera mezi obrysem pasti a obdélníkem zdi (logická kolize — ne vizuální halo). */
 const TRAP_WALL_CLEARANCE = 1;
 
-export function wallKey(w: WallDef): string {
-  return `${w.cx}|${w.cy}|${w.w}|${w.h}`;
-}
-
 export function isPerimeterWall(w: WallDef): boolean {
   return PERIMETER_WALLS.some(
     (p) =>
@@ -207,25 +203,6 @@ export function narrowWallFaceGapViolations(lvl: LevelDef): string[] {
   return viol;
 }
 
-/** Volný bod s rezervou pro kuličku — stejná logika jako levelSolvability (bez importu cyklu). */
-export function pointInWall(px: number, py: number, radius: number, walls: WallDef[]): boolean {
-  const MARGIN = 2;
-  const rBall = radius + MARGIN;
-  if (px < rBall || px > DESIGN_WIDTH - rBall || py < rBall || py > DESIGN_HEIGHT - rBall) {
-    return true;
-  }
-  for (const w of walls) {
-    const hw = w.w / 2;
-    const hh = w.h / 2;
-    const dx = Math.abs(px - w.cx) - hw;
-    const dy = Math.abs(py - w.cy) - hh;
-    const adx = Math.max(0, dx);
-    const ady = Math.max(0, dy);
-    if (Math.hypot(adx, ady) < rBall) return true;
-  }
-  return false;
-}
-
 /** Past (kruh) protíná obdélník zdi, pokud vzdálenost středů < r + tolerance. */
 export function trapOverlapsWall(
   trap: { x: number; y: number; r: number },
@@ -250,19 +227,9 @@ export function trapOverlapsAnyWall(lvl: LevelDef, clearance: number = TRAP_WALL
   return false;
 }
 
-export function pointInTrap(px: number, py: number, radius: number, lvl: LevelDef): boolean {
-  const MARGIN = 2;
-  for (const t of lvl.traps) {
-    if (Math.hypot(px - t.x, py - t.y) < radius + t.r + MARGIN) return true;
-  }
-  return false;
-}
-
 export function isSpawnAndGoalClear(lvl: LevelDef, ballRadius: number = BALL_RADIUS): boolean {
-  if (pointInWall(lvl.start.x, lvl.start.y, ballRadius, lvl.walls)) return false;
-  if (pointInTrap(lvl.start.x, lvl.start.y, ballRadius, lvl)) return false;
-  if (pointInWall(lvl.goal.x, lvl.goal.y, lvl.goal.r + ballRadius, lvl.walls)) return false;
-  if (pointInTrap(lvl.goal.x, lvl.goal.y, lvl.goal.r + ballRadius, lvl)) return false;
+  if (!isFreePoint(lvl.start.x, lvl.start.y, ballRadius, lvl)) return false;
+  if (!isFreePoint(lvl.goal.x, lvl.goal.y, lvl.goal.r + ballRadius, lvl)) return false;
   for (const t of lvl.traps) {
     if (Math.hypot(lvl.goal.x - t.x, lvl.goal.y - t.y) < lvl.goal.r + t.r + 4) return false;
   }

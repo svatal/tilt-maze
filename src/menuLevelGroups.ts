@@ -23,8 +23,3 @@ export function menuLevelGroups(levels: LevelDef[]): MenuLevelGroup[] {
     { id: "slopes", title: "Lokální sklon podlahy", indices: slopes }
   ];
 }
-
-export function levelMenuGroupId(lvl: LevelDef): MenuLevelGroup["id"] {
-  if (lvl.slopes.length > 0) return "slopes";
-  return lvl.traps.length > 0 ? "traps" : "walls";
-}

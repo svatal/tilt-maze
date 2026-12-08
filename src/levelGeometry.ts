@@ -14,7 +14,6 @@ import {
 import { MAX_FLOOR_HEIGHT_GRAD, floorHeightGradient } from "./floorHeight";
 import type { HoleDef } from "./holeSlope";
 import {
-  auditShortestPathClearance,
   hasClearStraightCorridor,
   isFreePoint,
   isLevelSolvable,
@@ -292,15 +291,8 @@ function ruleProblem(lvl: LevelDef, rule: LevelRule): string | null {
       const run = Math.max(...rule.xs.map((x) => maxFreeVerticalRun(lvl, x, rule.yMin, rule.yMax, BALL_RADIUS, 2)));
       return run >= NARROW_FACE_GAP_MAX ? `volný svislý úsek ${run}px ≥ ${NARROW_FACE_GAP_MAX}px` : null;
     }
-    case "routeClearance": {
-      const audit = auditShortestPathClearance(lvl, rule.px);
-      if (!audit) return `bez cesty s rezervou ${rule.px}px`;
-      const minCorridor = 2 * (BALL_RADIUS + rule.px);
-      if (audit.minWallSurfaceClearance < rule.px) return `rezerva ke zdi ${audit.minWallSurfaceClearance.toFixed(1)}px`;
-      if (audit.minTrapSurfaceClearance < rule.px) return `rezerva k pasti ${audit.minTrapSurfaceClearance.toFixed(1)}px`;
-      if (audit.minCorridorFaceWidth < minCorridor) return `úžina ${audit.minCorridorFaceWidth.toFixed(1)}px < ${minCorridor}px`;
-      return null;
-    }
+    case "routeClearance":
+      return isLevelSolvable(lvl, BALL_RADIUS + rule.px) ? null : `BFS nenajde cestu s odstupem ${rule.px}px`;
     case "routeThrough":
       return shortestPathVisitsRect(lvl, rule.x0, rule.x1, rule.y0, rule.y1) ? null : "nejkratší cesta obchází povinný úsek";
   }

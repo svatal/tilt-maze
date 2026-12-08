@@ -4,7 +4,7 @@ Logický prostor **360×640**, kulička poloměr **11** (viz `src/constants.ts`)
 
 ## Pravidla úrovní
 
-Každá úroveň nese v poli `rules` svá návrhová pravidla (typ `LevelRule` v `src/levels.ts`). Funkce `validateLevel` v `src/levelGeometry.ts` na úroveň použije obecné kontroly a k nim její pravidla. Volá ji jen unit test `tests/levelRules.test.ts`. Hra při startu úrovně nekontroluje.
+Každá úroveň nese v poli `rules` svá návrhová pravidla (typ `LevelRule` v `src/levels.ts`). Funkce `validateLevel` v `src/levelGeometry.ts` na úroveň použije obecné kontroly a k nim její pravidla. Volá ji jen unit test `tests/levelRules.test.ts`. Hra úrovně při spuštění nekontroluje.
 
 Obecné kontroly platí pro každou úroveň:
 
@@ -29,7 +29,7 @@ Pravidla, která si úroveň volí v `rules`:
 | `minPathRatio` | Nejkratší BFS cesta je aspoň `ratio` × přímá vzdálenost. |
 | `noCenterShaft` | Svislá osa desky nenabízí volnou šachtu. |
 | `noFreeEdgeRun` | Na svislicích `xs` mezi `yMin` a `yMax` kulička nikde neprojede. |
-| `routeClearance` | Cesta existuje i pro kuličku větší o `px` a drží od zdí i pastí odstup `px`. |
+| `routeClearance` | Cesta existuje i pro kuličku větší o `px`, tedy s odstupem `px` od zdí i pastí. |
 | `routeThrough` | Nejkratší cesta prochází zadaným obdélníkem. |
 
 Nové pravidlo přidáte ve třech krocích:

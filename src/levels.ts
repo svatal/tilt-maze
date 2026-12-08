@@ -31,7 +31,7 @@ export type LevelRule =
   | { kind: "noCenterShaft" }
   /** Na svislicích `xs` v rozsahu y kulička nikde neprojede. */
   | { kind: "noFreeEdgeRun"; xs: number[]; yMin: number; yMax: number }
-  /** Cesta existuje i pro kuličku větší o `px` a drží od zdí i pastí odstup `px`. */
+  /** Cesta existuje i pro kuličku větší o `px`, tedy s odstupem `px` od zdí i pastí. */
   | { kind: "routeClearance"; px: number }
   /** Nejkratší cesta prochází obdélníkem x0..x1 × y0..y1. */
   | { kind: "routeThrough"; x0: number; x1: number; y0: number; y1: number };

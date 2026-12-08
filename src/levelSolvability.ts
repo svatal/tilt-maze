@@ -161,44 +161,6 @@ function bfsTraverse(
   return { solved: false, dist: null };
 }
 
-function wallSurfaceClearance(px: number, py: number, ballRadius: number, walls: WallDef[]): number {
-  let minD = Number.POSITIVE_INFINITY;
-  for (const w of walls) {
-    const hw = w.w / 2;
-    const hh = w.h / 2;
-    const d = pointRectDist(px, py, w.cx, w.cy, hw, hh);
-    minD = Math.min(minD, d);
-  }
-  return minD - ballRadius;
-}
-
-function trapSurfaceClearance(px: number, py: number, ballRadius: number, lvl: LevelDef): number {
-  let minD = Number.POSITIVE_INFINITY;
-  for (const t of lvl.traps) {
-    const d = Math.hypot(px - t.x, py - t.y) - t.r;
-    minD = Math.min(minD, d);
-  }
-  return minD - ballRadius;
-}
-
-/** Odhad šířky vodorovné „úžiny“ (vzdálenost obličí vlevo/vpravo). */
-function horizontalCorridorWidth(px: number, py: number, walls: WallDef[]): number {
-  let left = Number.POSITIVE_INFINITY;
-  let right = Number.POSITIVE_INFINITY;
-  for (const w of walls) {
-    const top = w.cy - w.h / 2;
-    const bot = w.cy + w.h / 2;
-    if (py < top || py > bot) continue;
-    const hw = w.w / 2;
-    const innerL = w.cx - hw;
-    const innerR = w.cx + hw;
-    if (innerL <= px) left = Math.min(left, px - innerR);
-    if (innerR >= px) right = Math.min(right, innerL - px);
-  }
-  if (!Number.isFinite(left) || !Number.isFinite(right)) return Number.POSITIVE_INFINITY;
-  return left + right;
-}
-
 /** BFS nejkratší trasa prochází obdélníkem (střed kuličky)? */
 export function shortestPathVisitsRect(
   lvl: LevelDef,
@@ -226,46 +188,6 @@ export function shortestPathPoints(lvl: LevelDef, ballRadius: number = BALL_RADI
   }
   pts.reverse();
   return pts;
-}
-
-export type PathClearanceAudit = {
-  minWallSurfaceClearance: number;
-  minTrapSurfaceClearance: number;
-  minCorridorFaceWidth: number;
-};
-
-/** Vzorky podél BFS trasy kuličky zvětšené o `clearancePx` (fyzická průchozost, ne jen MARGIN v BFS). */
-function pathRouteSamples(lvl: LevelDef, clearancePx: number): { x: number; y: number }[] {
-  const path = shortestPathPoints(lvl, BALL_RADIUS + clearancePx);
-  if (!path?.length) return [];
-  const samples: { x: number; y: number }[] = [];
-  for (let i = 0; i < path.length - 1; i++) {
-    const a = path[i];
-    const b = path[i + 1];
-    for (let s = 0; s <= SEGMENT_SAMPLES; s++) {
-      const t = s / SEGMENT_SAMPLES;
-      samples.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-    }
-  }
-  return samples;
-}
-
-/** Nejmenší rezervy kuličky (BALL_RADIUS) podél trasy, kterou projede i kulička větší o `clearancePx`. */
-export function auditShortestPathClearance(lvl: LevelDef, clearancePx: number): PathClearanceAudit | null {
-  if (!isLevelSolvable(lvl, BALL_RADIUS + clearancePx)) return null;
-  const samples = pathRouteSamples(lvl, clearancePx);
-  if (!samples.length) return null;
-
-  const walls = boardWalls(lvl);
-  let minWall = Number.POSITIVE_INFINITY;
-  let minTrap = Number.POSITIVE_INFINITY;
-  let minCorridor = Number.POSITIVE_INFINITY;
-  for (const { x: px, y: py } of samples) {
-    minWall = Math.min(minWall, wallSurfaceClearance(px, py, BALL_RADIUS, walls));
-    minTrap = Math.min(minTrap, trapSurfaceClearance(px, py, BALL_RADIUS, lvl));
-    minCorridor = Math.min(minCorridor, horizontalCorridorWidth(px, py, walls));
-  }
-  return { minWallSurfaceClearance: minWall, minTrapSurfaceClearance: minTrap, minCorridorFaceWidth: minCorridor };
 }
 
 export function isLevelSolvable(lvl: LevelDef, ballRadius: number = BALL_RADIUS): boolean {

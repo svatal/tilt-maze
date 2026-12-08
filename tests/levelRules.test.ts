@@ -1,60 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { PERIMETER_WALLS } from "../src/constants";
-import { MAX_FLOOR_HEIGHT_GRAD, bowlCircularAmplitude, maxFloorHeightGradientMagnitude } from "../src/floorHeight";
-import { interiorWallOverlapViolations, narrowWallFaceGapViolations, validateLevelSet } from "../src/levelGeometry";
-import { isLevelSolvable } from "../src/levelSolvability";
+import { bowlCircularAmplitude } from "../src/floorHeight";
+import { validateLevel, type LevelCheck } from "../src/levelGeometry";
 import { LEVELS, type LevelDef, type WallDef } from "../src/levels";
 
-type Check =
-  | "solvable"
-  | "clearStartAndGoal"
-  | "trapsClearOfWalls"
-  | "noWallOverlap"
-  | "noNarrowGaps"
-  | "maxSlopeGradient"
-  | "goalAcrossBoard"
-  | "noTraps"
-  | "noInteriorWalls"
-  | "minTraps"
-  | "minSlopes"
-  | "noStraightShot"
-  | "minPathRatio"
-  | "noCenterShaft"
-  | "noFreeEdgeRun";
-
-const SET_MESSAGES: [RegExp, Check][] = [
-  [/nesmí mít pasti/, "noTraps"],
-  [/jen obvodové zdi|nesmí mít vnitřní zdi/, "noInteriorWalls"],
-  [/horní polovině|v rohu|uprostřed desky/, "goalAcrossBoard"],
-  [/více pastí/, "minTraps"],
-  [/sklon/, "minSlopes"],
-  [/koliduje/, "clearStartAndGoal"],
-  [/past protíná/, "trapsClearOfWalls"],
-  [/přímá/, "noStraightShot"],
-  [/BFS cesta/, "minPathRatio"],
-  [/šachta/, "noCenterShaft"],
-  [/u kraje/, "noFreeEdgeRun"]
-];
-
-function failedChecks(level: LevelDef): Check[] {
-  const failed: Check[] = [];
-  try {
-    validateLevelSet(LEVELS.map((l) => (l.id === level.id ? level : l)));
-  } catch (e) {
-    const msg = (e as Error).message;
-    failed.push(...SET_MESSAGES.filter(([re]) => re.test(msg)).map(([, check]) => check));
-  }
-  if (!isLevelSolvable(level)) failed.push("solvable");
-  if (interiorWallOverlapViolations(level).length) failed.push("noWallOverlap");
-  if (narrowWallFaceGapViolations(level).length) failed.push("noNarrowGaps");
-  if (maxFloorHeightGradientMagnitude(level.slopes) > MAX_FLOOR_HEIGHT_GRAD * 1.0005) failed.push("maxSlopeGradient");
-  return failed;
-}
+const failedChecks = (level: LevelDef): LevelCheck[] => validateLevel(level).map((p) => p.check);
 
 const level = (id: number): LevelDef => LEVELS.find((l) => l.id === id)!;
 const withWalls = (id: number, ...extra: WallDef[]): LevelDef => ({ ...level(id), walls: [...level(id).walls, ...extra] });
 
-const BROKEN: { check: Check; defect: string; level: LevelDef }[] = [
+const BROKEN: { check: LevelCheck; defect: string; level: LevelDef }[] = [
   { check: "solvable", defect: "zeď přes celou desku odřízne cíl", level: withWalls(2, { cx: 180, cy: 200, w: 296, h: 14 }) },
   { check: "clearStartAndGoal", defect: "start uvnitř zdi", level: { ...level(2), start: { x: 228, y: 395 } } },
   { check: "clearStartAndGoal", defect: "cíl zasahuje do rámu", level: { ...level(2), goal: { x: 278, y: 40, r: 24 } } },
@@ -63,6 +18,7 @@ const BROKEN: { check: Check; defect: string; level: LevelDef }[] = [
     defect: "past leží na zdi",
     level: { ...level(6), traps: [{ x: 90, y: 450, r: 16 }, ...level(6).traps.slice(1)] }
   },
+  { check: "wallsOnBoard", defect: "zeď trčí za okraj desky", level: withWalls(2, { cx: 350, cy: 300, w: 40, h: 14 }) },
   { check: "noWallOverlap", defect: "dvě zdi se kříží", level: withWalls(2, { cx: 228, cy: 400, w: 100, h: 30 }) },
   { check: "noNarrowGaps", defect: "štěrbina 7 px mezi zdmi", level: withWalls(2, { cx: 200, cy: 330, w: 14, h: 100 }) },
   {
@@ -94,13 +50,31 @@ const BROKEN: { check: Check; defect: string; level: LevelDef }[] = [
     defect: "slalom bez pastí u levého kraje",
     level: { ...level(10), traps: level(10).traps.filter((t) => t.x !== 51) }
   },
-  { check: "minSlopes", defect: "sklonová úroveň bez sklonu", level: { ...level(11), slopes: [] } }
+  {
+    check: "noFreeEdgeRun",
+    defect: "otevřený obchvat podél levého kraje",
+    level: { ...level(9), walls: level(9).walls.filter((w) => w.cx !== 46) }
+  },
+  { check: "minSlopes", defect: "sklonová úroveň bez sklonu", level: { ...level(11), slopes: [] } },
+  {
+    check: "routeClearance",
+    defect: "past zúží průchod pod 2·(r + 6) px",
+    level: { ...level(9), traps: [...level(9).traps, { x: 180, y: 408, r: 18 }] }
+  },
+  {
+    check: "routeThrough",
+    defect: "zavřený koridor pastí, trasa vede volným pruhem vlevo",
+    level: {
+      ...level(14),
+      walls: [...level(14).walls.filter((w) => !(w.cx === 68 && w.h === 14)), { cx: 180, cy: 450, w: 124, h: 14 }]
+    }
+  }
 ];
 
 describe("pravidla úrovní", () => {
   it("dodané úrovně projdou všemi kontrolami", () => {
     for (const lvl of LEVELS) {
-      expect(failedChecks(lvl), `úroveň ${lvl.id}`).toEqual([]);
+      expect(validateLevel(lvl), `úroveň ${lvl.id}`).toEqual([]);
     }
   });
 

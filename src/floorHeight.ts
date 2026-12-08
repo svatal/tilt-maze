@@ -86,21 +86,6 @@ export function rampRiseForBand(band: number): number {
   return MAX_FLOOR_HEIGHT_GRAD * band;
 }
 
-/** Maximální |∇h| uvnitř hracího rámu (pro validaci levelů). */
-export function maxFloorHeightGradientMagnitude(
-  features: FloorHeightFeature[],
-  step = 4
-): number {
-  let maxG = 0;
-  for (let y = FRAME_TOP; y < FRAME_BOTTOM; y += step) {
-    for (let x = FRAME_INNER_LEFT; x < FRAME_INNER_RIGHT; x += step) {
-      const g = floorHeightGradient(x, y, features);
-      maxG = Math.max(maxG, Math.hypot(g.dx, g.dy));
-    }
-  }
-  return maxG;
-}
-
 function rampBandHeight(coord: number, f: FloorRamp): number {
   const half = f.band / 2;
   const lo = f.split - half;

@@ -161,12 +161,6 @@ function bfsTraverse(
   return { solved: false, dist: null };
 }
 
-/** Mezera od okraje kuličky k povrchu zdi (bez logické rezervy BFS). */
-export const ROUTE_WALL_SURFACE_CLEARANCE_PX = 6;
-export const ROUTE_TRAP_SURFACE_CLEARANCE_PX = 6;
-/** Minimální vzdálenost mezi protilehlými stěnami v úžině pro průměr 22 + 6 + 6. */
-export const ROUTE_MIN_CORRIDOR_FACE_PX = 34;
-
 function wallSurfaceClearance(px: number, py: number, ballRadius: number, walls: LevelDef["walls"]): number {
   let minD = Number.POSITIVE_INFINITY;
   for (const w of walls) {
@@ -219,22 +213,6 @@ export function shortestPathVisitsRect(
   return pts.some((p) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1);
 }
 
-/** V pásmu y všechny vzorky trasy leží vlevo nebo vpravo od koridoru (obchvat)? */
-export function shortestPathBypassesRectYBand(
-  lvl: LevelDef,
-  x0: number,
-  x1: number,
-  y0: number,
-  y1: number,
-  ballRadius: number = BALL_RADIUS
-): boolean {
-  const pts = shortestPathPoints(lvl, ballRadius);
-  if (!pts) return false;
-  const band = pts.filter((p) => p.y >= y0 && p.y <= y1);
-  if (!band.length) return false;
-  return band.every((p) => p.x < x0 || p.x > x1);
-}
-
 export function shortestPathPoints(lvl: LevelDef, ballRadius: number = BALL_RADIUS): { x: number; y: number }[] | null {
   const result = bfsTraverse(lvl, ballRadius, CELL, true);
   if (!result.solved || !result.parent || !result.goalKey || !result.xs || !result.ys) return null;
@@ -254,13 +232,11 @@ export type PathClearanceAudit = {
   minWallSurfaceClearance: number;
   minTrapSurfaceClearance: number;
   minCorridorFaceWidth: number;
-  narrowest: { x: number; y: number; wall: number; trap: number; corridor: number };
-  maxFreeRunAtBypass: number;
 };
 
-/** Vzorky podél BFS trasy pro kontrolu fyzické průchozosti (ne jen MARGIN v BFS). */
-export function pathRouteSamples(lvl: LevelDef, ballRadius: number = BALL_RADIUS): { x: number; y: number }[] {
-  const path = shortestPathPoints(lvl, ballRadius + ROUTE_WALL_SURFACE_CLEARANCE_PX);
+/** Vzorky podél BFS trasy kuličky zvětšené o `clearancePx` (fyzická průchozost, ne jen MARGIN v BFS). */
+function pathRouteSamples(lvl: LevelDef, clearancePx: number): { x: number; y: number }[] {
+  const path = shortestPathPoints(lvl, BALL_RADIUS + clearancePx);
   if (!path?.length) return [];
   const samples: { x: number; y: number }[] = [];
   for (let i = 0; i < path.length - 1; i++) {
@@ -274,35 +250,21 @@ export function pathRouteSamples(lvl: LevelDef, ballRadius: number = BALL_RADIUS
   return samples;
 }
 
-export function auditShortestPathClearance(lvl: LevelDef, ballRadius: number = BALL_RADIUS): PathClearanceAudit | null {
-  if (!isLevelSolvable(lvl, ballRadius + ROUTE_WALL_SURFACE_CLEARANCE_PX)) return null;
-  const samples = pathRouteSamples(lvl, ballRadius);
+/** Nejmenší rezervy kuličky (BALL_RADIUS) podél trasy, kterou projede i kulička větší o `clearancePx`. */
+export function auditShortestPathClearance(lvl: LevelDef, clearancePx: number): PathClearanceAudit | null {
+  if (!isLevelSolvable(lvl, BALL_RADIUS + clearancePx)) return null;
+  const samples = pathRouteSamples(lvl, clearancePx);
   if (!samples.length) return null;
 
   let minWall = Number.POSITIVE_INFINITY;
   let minTrap = Number.POSITIVE_INFINITY;
   let minCorridor = Number.POSITIVE_INFINITY;
-  let narrowest = { x: samples[0].x, y: samples[0].y, wall: 0, trap: 0, corridor: 0 };
-
   for (const { x: px, y: py } of samples) {
-    const wall = wallSurfaceClearance(px, py, ballRadius, lvl.walls);
-    const trap = trapSurfaceClearance(px, py, ballRadius, lvl);
-    const corridor = horizontalCorridorWidth(px, py, lvl.walls);
-    if (wall < minWall || trap < minTrap || corridor < minCorridor) {
-      narrowest = { x: px, y: py, wall, trap, corridor };
-    }
-    minWall = Math.min(minWall, wall);
-    minTrap = Math.min(minTrap, trap);
-    minCorridor = Math.min(minCorridor, corridor);
+    minWall = Math.min(minWall, wallSurfaceClearance(px, py, BALL_RADIUS, lvl.walls));
+    minTrap = Math.min(minTrap, trapSurfaceClearance(px, py, BALL_RADIUS, lvl));
+    minCorridor = Math.min(minCorridor, horizontalCorridorWidth(px, py, lvl.walls));
   }
-
-  return {
-    minWallSurfaceClearance: minWall,
-    minTrapSurfaceClearance: minTrap,
-    minCorridorFaceWidth: minCorridor,
-    narrowest,
-    maxFreeRunAtBypass: maxFreeVerticalRun(lvl, 46, 120, 560, ballRadius, 2)
-  };
+  return { minWallSurfaceClearance: minWall, minTrapSurfaceClearance: minTrap, minCorridorFaceWidth: minCorridor };
 }
 
 export function isLevelSolvable(lvl: LevelDef, ballRadius: number = BALL_RADIUS): boolean {

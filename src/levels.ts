@@ -19,6 +19,27 @@ import {
 
 export type WallDef = { cx: number; cy: number; w: number; h: number };
 
+/** Návrhové pravidlo úrovně. Kontroluje ho validateLevel v unit testech, hra ho nečte. */
+export type LevelRule =
+  /** Start v dolní polovině, cíl v horní, cíl mimo rohy i střed desky. */
+  | { kind: "goalAcrossBoard" }
+  | { kind: "noTraps" }
+  | { kind: "noInteriorWalls" }
+  | { kind: "minTraps"; n: number }
+  | { kind: "minSlopes"; n: number }
+  /** Úsečka start → cíl musí narazit na zeď nebo past. */
+  | { kind: "noStraightShot" }
+  /** Nejkratší BFS cesta aspoň `ratio` × přímá vzdálenost. */
+  | { kind: "minPathRatio"; ratio: number }
+  /** Svislá osa desky nenabízí volnou šachtu. */
+  | { kind: "noCenterShaft" }
+  /** Na svislicích `xs` v rozsahu y kulička nikde neprojede. */
+  | { kind: "noFreeEdgeRun"; xs: number[]; yMin: number; yMax: number }
+  /** Cesta existuje i pro kuličku větší o `px` a drží od zdí i pastí odstup `px`. */
+  | { kind: "routeClearance"; px: number }
+  /** Nejkratší cesta prochází obdélníkem x0..x1 × y0..y1. */
+  | { kind: "routeThrough"; x0: number; x1: number; y0: number; y1: number };
+
 export type LevelDef = {
   id: number;
   name: string;
@@ -28,6 +49,7 @@ export type LevelDef = {
   /** Lokální sklon podlahy (bez propadu). */
   slopes: FloorHeightFeature[];
   walls: WallDef[];
+  rules: LevelRule[];
 };
 
 const border = () => [...PERIMETER_WALLS];
@@ -123,6 +145,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 1,
     name: "Otevřená deska",
+    rules: [{ kind: "goalAcrossBoard" }, { kind: "noTraps" }, { kind: "noInteriorWalls" }],
     start: { x: 72, y: 565 },
     goal: { x: 248, y: 118, r: 26 },
     traps: [],
@@ -132,6 +155,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 2,
     name: "Obchvat",
+    rules: [{ kind: "noTraps" }, { kind: "noStraightShot" }],
     start: { x: 68, y: 558 },
     goal: { x: 278, y: 108, r: 24 },
     traps: [],
@@ -141,6 +165,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 3,
     name: "Serpentína",
+    rules: [{ kind: "noTraps" }, { kind: "noStraightShot" }, { kind: "minPathRatio", ratio: 1.6 }, { kind: "noCenterShaft" }],
     start: { x: 62, y: 578 },
     goal: { x: 298, y: 568, r: 15 },
     traps: [],
@@ -150,6 +175,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 4,
     name: "Spirála",
+    rules: [{ kind: "noTraps" }, { kind: "noStraightShot" }, { kind: "minPathRatio", ratio: 1.6 }, { kind: "noCenterShaft" }],
     start: { x: 46, y: 120 },
     goal: { x: 180, y: 320, r: 23 },
     traps: [],
@@ -167,6 +193,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 5,
     name: "Komory",
+    rules: [{ kind: "noTraps" }, { kind: "noStraightShot" }, { kind: "minPathRatio", ratio: 1.6 }, { kind: "noCenterShaft" }],
     start: { x: 72, y: 580 },
     goal: { x: 288, y: 95, r: 16 },
     traps: [],
@@ -176,6 +203,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 6,
     name: "Opatrně kolem děr",
+    rules: [{ kind: "noStraightShot" }],
     start: { x: 70, y: 565 },
     goal: { x: 288, y: 102, r: 24 },
     traps: [
@@ -192,6 +220,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 7,
     name: "Zkouška rovnováhy",
+    rules: [{ kind: "noStraightShot" }],
     start: { x: 62, y: 572 },
     goal: { x: 278, y: 110, r: 23 },
     traps: [
@@ -211,6 +240,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 8,
     name: "Past na úzké lince",
+    rules: [{ kind: "noStraightShot" }],
     start: { x: 180, y: 585 },
     goal: { x: 185, y: 100, r: 22 },
     traps: [
@@ -232,6 +262,11 @@ export const LEVELS: LevelDef[] = [
   {
     id: 9,
     name: "Mistrovská kombinace",
+    rules: [
+      { kind: "noStraightShot" },
+      { kind: "noFreeEdgeRun", xs: [46], yMin: 120, yMax: 560 },
+      { kind: "routeClearance", px: 6 }
+    ],
     start: { x: 292, y: 562 },
     goal: { x: 88, y: 108, r: 22 },
     traps: [
@@ -264,6 +299,12 @@ export const LEVELS: LevelDef[] = [
   {
     id: 10,
     name: "Slalom bez vodítek",
+    rules: [
+      { kind: "noStraightShot" },
+      { kind: "noInteriorWalls" },
+      { kind: "minTraps", n: 4 },
+      { kind: "noFreeEdgeRun", xs: [51, 309], yMin: 165, yMax: 500 }
+    ],
     start: { x: 118, y: 562 },
     goal: { x: 278, y: 112, r: 24 },
     traps: [
@@ -293,6 +334,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 11,
     name: "Jamka na cestě",
+    rules: [{ kind: "minSlopes", n: 1 }],
     // Idea: Přejet širokou mělkou jamku na cestě — stačí mírný tilt nahoru; zeď nahoře nutí projet důlek, ne okolo.
     start: { x: 62, y: 570 },
     goal: { x: 292, y: 108, r: 22 },
@@ -303,6 +345,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 12,
     name: "Výstup po rampě",
+    rules: [{ kind: "minSlopes", n: 1 }],
     // Idea: Vylézt po rampě na vyšší nástupnici, kde je cíl — start dole, cíl nahoře.
     start: { x: 72, y: 575 },
     goal: { x: 285, y: 105, r: 20 },
@@ -323,6 +366,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 13,
     name: "Přes kopec",
+    rules: [{ kind: "minSlopes", n: 1 }],
     // Idea: Přejet široký kopec po šířce desky; pasti po jeho bocích nutí jet přes vrchol místo okolo.
     start: { x: 68, y: 560 },
     goal: { x: 278, y: 108, r: 23 },
@@ -345,6 +389,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 14,
     name: "Koridor pastí",
+    rules: [{ kind: "minSlopes", n: 1 }, { kind: "routeThrough", x0: 118, x1: 242, y0: 300, y1: 520 }],
     // Idea: Jediná trasa k cíli vede širším koridorem mezi dvěma pastmi; boční obcházky zleva i zprava jsou zatarasené.
     start: { x: 72, y: 568 },
     goal: { x: 288, y: 112, r: 22 },
@@ -376,6 +421,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 15,
     name: "Nástupní plošina",
+    rules: [{ kind: "minSlopes", n: 1 }],
     // Idea: Uprostřed desky plochá nástupnice (nížiny dole i nahoře); vystoupat z dolní nížiny a zastavit cíl na vrcholu — po stranách srazu sklon stahuje kuličku.
     start: { x: 180, y: 578 },
     goal: { x: 180, y: 318, r: 22 },

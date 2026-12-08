@@ -110,7 +110,6 @@ type BfsResult = {
 function bfsTraverse(
   lvl: LevelDef,
   ballRadius: number,
-  onGoal?: (ix: number, iy: number, dist: number) => boolean,
   cell = CELL,
   recordParent = false
 ): BfsResult {
@@ -140,9 +139,6 @@ function bfsTraverse(
     const curD = dist.get(key(cur.ix, cur.iy)) ?? 0;
 
     if (Math.hypot(px - lvl.goal.x, py - lvl.goal.y) <= goalReach) {
-      if (onGoal?.(cur.ix, cur.iy, curD)) {
-        return { solved: true, dist: curD, parent, goalKey: key(cur.ix, cur.iy), xs, ys };
-      }
       return { solved: true, dist: curD, parent, goalKey: key(cur.ix, cur.iy), xs, ys };
     }
 
@@ -240,7 +236,7 @@ export function shortestPathBypassesRectYBand(
 }
 
 export function shortestPathPoints(lvl: LevelDef, ballRadius: number = BALL_RADIUS): { x: number; y: number }[] | null {
-  const result = bfsTraverse(lvl, ballRadius, undefined, CELL, true);
+  const result = bfsTraverse(lvl, ballRadius, CELL, true);
   if (!result.solved || !result.parent || !result.goalKey || !result.xs || !result.ys) return null;
   const { parent, goalKey, xs, ys } = result;
   const pts: { x: number; y: number }[] = [];
@@ -315,7 +311,7 @@ export function isLevelSolvable(lvl: LevelDef, ballRadius: number = BALL_RADIUS)
 
 /** Přibližná délka nejkratší BFS cesty v pixelech (mřížka + diagonály). */
 export function shortestPathLength(lvl: LevelDef, ballRadius: number = BALL_RADIUS): number | null {
-  return bfsTraverse(lvl, ballRadius, undefined, CELL_PATH).dist;
+  return bfsTraverse(lvl, ballRadius, CELL_PATH).dist;
 }
 
 export function straightLineDistance(lvl: LevelDef): number {

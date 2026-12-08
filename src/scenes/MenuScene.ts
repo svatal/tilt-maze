@@ -4,15 +4,13 @@ import { LEVELS } from "../levels";
 import { querySensorPermissions } from "../sensorMonitor";
 import { requestIOSMotionPermission } from "../tilt";
 import { attachBuildInfoLabel } from "../ui/attachBuildInfo";
-import { levelMenuGroupId, menuLevelGroups } from "../menuLevelGroups";
+import { menuLevelGroups } from "../menuLevelGroups";
 import { HELP_SECTIONS } from "../ui/sensorHelpContent";
 import sharedUi from "../ui/sharedUi.module.css";
 import menuStyles from "./menuOverlay.module.css";
 
 export type GameSceneStartData = {
   levelIndex: number;
-  /** Senzory se spustí v GameScene hned po přechodu ( řetězec po klepnutí uživatele ) */
-  startPlay: boolean;
 };
 
 export class MenuScene extends Phaser.Scene {
@@ -99,11 +97,6 @@ export class MenuScene extends Phaser.Scene {
     g.strokeRect(2, 2, DESIGN_WIDTH - 4, DESIGN_HEIGHT - 4);
   }
 
-  private levelButtonClass(index: number): string {
-    const g = levelMenuGroupId(LEVELS[index]);
-    return g === "traps" ? sharedUi.btnLevelTraps : sharedUi.btnLevelWalls;
-  }
-
   private buildDomMenu(): void {
     const root = document.createElement("div");
     root.id = "tilt-maze-menu";
@@ -151,7 +144,7 @@ export class MenuScene extends Phaser.Scene {
         b.type = "button";
         b.dataset.levelIndex = String(i);
         b.dataset.levelGroup = group.id;
-        b.className = this.levelButtonClass(i);
+        b.className = group.id === "traps" ? sharedUi.btnLevelTraps : sharedUi.btnLevelWalls;
         b.innerHTML = `<span class="${menuStyles.levelCardLabel}" data-testid="level-card-label" lang="cs">${i + 1}. ${lvl.name}</span>`;
         b.addEventListener("click", () => void this.startLevel(i));
         grid.append(b);
@@ -209,10 +202,7 @@ export class MenuScene extends Phaser.Scene {
   private async startLevel(index: number): Promise<void> {
     await requestIOSMotionPermission();
     const levelIndex = Phaser.Math.Clamp(index, 0, LEVELS.length - 1);
-    const data: GameSceneStartData = {
-      levelIndex,
-      startPlay: true
-    };
+    const data: GameSceneStartData = { levelIndex };
     this.scene.sleep("MenuScene");
     this.scene.run("GameScene", data);
   }

@@ -63,11 +63,9 @@ export class GameScene extends Phaser.Scene {
   private levelIndex = 0;
   private elapsedMs = 0;
   private running = false;
-  private wallBodies: MatterJS.BodyType[] = [];
   private decorative: Phaser.GameObjects.Graphics[] = [];
   private floorHeightTexKey: string | null = null;
   private floorShadeImage: Phaser.GameObjects.Image | null = null;
-  private trapBodies: MatterJS.BodyType[] = [];
   private hud!: HTMLElement;
   private timerEl!: HTMLElement;
   private levelEl!: HTMLElement;
@@ -128,9 +126,7 @@ export class GameScene extends Phaser.Scene {
     const payload = (data ?? this.sys.settings.data) as GameSceneStartData | undefined;
     if (payload?.levelIndex != null) this.initialLevelIndex = payload.levelIndex;
     const qs = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
-    this.sensorStorage = typeof sessionStorage !== "undefined" ? sessionStorage : { getItem: () => null, setItem: () => undefined };
     this.ensureTextures();
-    this.matter.world.setBounds(0, 0, DESIGN_WIDTH, DESIGN_HEIGHT, 32, true, true, true, true);
     this.matter.world.setGravity(0, 0);
 
     if (qs.get("matterDebug") === "1" || import.meta.env.VITE_MATTER_DEBUG === "true") {
@@ -719,9 +715,7 @@ export class GameScene extends Phaser.Scene {
     if (this.ball?.scene) {
       this.ball.destroy();
     }
-    this.wallBodies = [];
     this.goalHole = null;
-    this.trapBodies = [];
   }
 
   private loadLevel(index: number): void {
@@ -760,14 +754,13 @@ export class GameScene extends Phaser.Scene {
       gr.strokeRoundedRect(w.cx - w.w / 2, w.cy - w.h / 2, w.w, w.h, 6);
       this.decorative.push(gr);
 
-      const body = this.matter.add.rectangle(w.cx, w.cy, w.w, w.h, {
+      this.matter.add.rectangle(w.cx, w.cy, w.w, w.h, {
         isStatic: true,
         friction: WALL_FRICTION,
         restitution: 0.05,
         chamfer: { radius: 4 },
         label: "wall"
       });
-      this.wallBodies.push(body);
     }
 
     this.matter.add.circle(lvl.goal.x, lvl.goal.y, lvl.goal.r, {
@@ -779,12 +772,11 @@ export class GameScene extends Phaser.Scene {
     this.drawHole(lvl.goal.x, lvl.goal.y, lvl.goal.r, 0x0d3d0d);
 
     for (const tr of lvl.traps) {
-      const tb = this.matter.add.circle(tr.x, tr.y, tr.r, {
+      this.matter.add.circle(tr.x, tr.y, tr.r, {
         isStatic: true,
         isSensor: true,
         label: "trap"
       });
-      this.trapBodies.push(tb);
       this.drawHole(tr.x, tr.y, tr.r, 0x2a0a0a);
     }
 

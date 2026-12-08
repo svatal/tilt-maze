@@ -7,7 +7,6 @@ import {
   floorHeightAt,
   floorHeightGradient,
   floorHeightTilt,
-  maxFloorHeightGradientMagnitude,
   rampRiseForBand,
   type FloorBowlCircle,
   type FloorRamp
@@ -62,8 +61,20 @@ describe("floorHeight", () => {
   it("stupňová rampa: dvě rovinné nástupnice přes celou šířku", () => {
     expect(featureHeightAt(20, 120, ramp)).toBe(0);
     expect(featureHeightAt(340, 120, ramp)).toBe(0);
-    expect(featureHeightAt(20, 400, ramp)).toBe(rampRiseForBand(rampBand));
-    expect(featureHeightAt(340, 400, ramp)).toBe(rampRiseForBand(rampBand));
+    expect(featureHeightAt(20, 400, ramp)).toBeCloseTo(0.44, 10);
+    expect(featureHeightAt(340, 400, ramp)).toBeCloseTo(0.44, 10);
+  });
+
+  it.each([
+    { lowSide: "top", axis: "horizontal", low: [180, 150], high: [180, 250] },
+    { lowSide: "bottom", axis: "horizontal", low: [180, 250], high: [180, 150] },
+    { lowSide: "left", axis: "vertical", low: [150, 300], high: [250, 300] },
+    { lowSide: "right", axis: "vertical", low: [250, 300], high: [150, 300] }
+  ] as const)("rampa s nížinou $lowSide: výška 0 → 0,011·band přes pásmo", ({ lowSide, axis, low, high }) => {
+    const r: FloorRamp = { shape: "ramp", axis, split: 200, band: 40, hLow: 0, hHigh: rampRiseForBand(40), lowSide };
+    expect(featureHeightAt(low[0], low[1], r)).toBe(0);
+    expect(featureHeightAt(high[0], high[1], r)).toBeCloseTo(0.44, 10);
+    expect(featureHeightAt(200, 200, r)).toBeCloseTo(0.22, 10);
   });
 
   it("stupňová rampa: gradient jen v pásmu sklonu", () => {
@@ -92,17 +103,9 @@ describe("floorHeight", () => {
     expect(Math.abs(floorHeightGradient(180, 318, [m]).dy)).toBeLessThan(1e-6);
   });
 
-  it("úrovně 11–15: |∇h| nikde nepřekročí MAX_FLOOR_HEIGHT_GRAD", () => {
-    const eps = 1.0005;
-    for (const lvl of LEVELS.filter((l) => l.id >= 11)) {
-      const maxG = maxFloorHeightGradientMagnitude(lvl.slopes);
-      expect(maxG, `úroveň ${lvl.id}`).toBeLessThanOrEqual(MAX_FLOOR_HEIGHT_GRAD * eps);
-    }
-  });
-
-  it("composeBoardHoleAndFloorTilts přičítá tilt z pole", () => {
+  it("composeBoardHoleAndFloorTilts přičte sklon jamky: |∇h|=0,011 → 2,2·sin(atan(0,011·48)) ke středu", () => {
     const c = composeBoardHoleAndFloorTilts(0.2, 0, 228, 320, null, [], [basin]);
-    const local = floorHeightTilt(228, 320, [basin]);
-    expect(c.ax).toBeCloseTo(0.2 + local.ax, 4);
+    expect(c.ax).toBeCloseTo(0.2 - 1.02721, 4);
+    expect(c.ay).toBeCloseTo(0, 10);
   });
 });

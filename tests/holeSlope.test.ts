@@ -66,10 +66,21 @@ describe("trigger zóna 0.25·r", () => {
 });
 
 describe("composeBoardAndHoleTilts", () => {
-  it("přičítá lokální příspěvek v mezikruhu", () => {
+  it("k tiltu desky přičte tah ke středu cíle: d=15, r=20 → 2,2·sin(33,75°)", () => {
     const c = composeBoardAndHoleTilts(0.4, 0.1, 115, 100, goal, []);
-    const local = holeLocalTilt(115, 100, goal);
-    expect(c.ax).toBeCloseTo(0.4 + local.ax, 5);
+    expect(c.ax).toBeCloseTo(0.4 - 1.22225, 4);
+    expect(c.ay).toBeCloseTo(0.1, 10);
+  });
+
+  it("past táhne ke svému středu stejně jako cíl: d=10, r=20 → 2,2·sin(22,5°)", () => {
+    const trap: HoleDef = { cx: 125, cy: 100, r: 20 };
+    const c = composeBoardAndHoleTilts(0, 0, 115, 100, null, [trap]);
+    expect(c.ax).toBeCloseTo(0.8419, 4);
+    expect(c.ay).toBe(0);
+  });
+
+  it("mimo mezikruhy zůstane tilt desky", () => {
+    expect(composeBoardAndHoleTilts(0.4, 0.1, 160, 100, goal, [goal])).toEqual({ ax: 0.4, ay: 0.1 });
   });
 });
 

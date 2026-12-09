@@ -39,7 +39,7 @@ test("E2E: analogová myš — aktivace, indikátor, bez tiltu před zapnutím",
 
   await page.mouse.move(cx, cy);
   await sleep(120);
-  let armed = await page.evaluate(() => {
+  const armed = await page.evaluate(() => {
     const scene = (window as unknown as { __tiltMazeScene?: { tilt: { isMouseArmed: () => boolean } } }).__tiltMazeScene;
     return scene?.tilt.isMouseArmed() ?? false;
   });

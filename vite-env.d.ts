@@ -1,5 +1,8 @@
 /// <reference types="vite/client" />
 
+/** Štítek sestavení z `define` ve vite.config.ts (scripts/buildInfo.ts). */
+declare const __BUILD_INFO_LABEL__: string;
+
 declare module "*.module.css" {
   const classes: { readonly [key: string]: string };
   export default classes;

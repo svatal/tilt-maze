@@ -202,6 +202,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.removeBuildInfo = attachBuildInfoLabel();
+    // DOČASNÉ: režim vyhlazení náklonu ve štítku sestavení, viz SmoothingMode v tilt.ts.
+    document.getElementById("tilt-maze-build-info")?.append(` · smooth=${this.tilt.smoothing}`);
 
     void this.finishBeginPlay(this.playSession);
     this.sceneCreated = true;

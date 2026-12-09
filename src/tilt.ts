@@ -8,7 +8,12 @@ import type { PlayAreaRect } from "./mouseTiltMapping";
 import { SensorMonitor, querySensorPermissions } from "./sensorMonitor";
 import { computeRawTiltAxes } from "./tiltMapping";
 
+/** Podíl zbývající cesty k hrubému náklonu, který vyhlazení urazí za jeden snímek při 60 Hz. */
 const SMOOTH = 0.18;
+/** Časová konstanta vyhlazení (≈ 84 ms). Při 60 Hz dává stejnou odezvu jako SMOOTH na snímek. */
+const SMOOTH_TAU_MS = -(1000 / 60) / Math.log(1 - SMOOTH);
+/** Matter za jeden snímek odsimuluje nejvýš dva kroky po 1000/60 ms. Delší snímek vyhlazení neposune dál než fyziku. */
+const MAX_SMOOTH_DT_MS = 1000 / 30;
 const HEALTH_INTERVAL_MS = 350;
 
 type GravitySensorCtor = new (opts?: { frequency?: number }) => {
@@ -22,6 +27,18 @@ type GravitySensorCtor = new (opts?: { frequency?: number }) => {
 };
 
 export type TiltOutput = { ax: number; ay: number };
+
+/**
+ * DOČASNÉ, jen pro porovnání na telefonu. `?smooth=old` vrátí původní vyhlazení s pevným SMOOTH
+ * na snímek, které je na 120 Hz displeji rychlejší a na 30 Hz pomalejší.
+ * Až operátor rozhodne, smazat i s větví "old".
+ */
+type SmoothingMode = "new" | "old";
+
+function smoothingModeFromUrl(): SmoothingMode {
+  const search = typeof location !== "undefined" ? location.search : "";
+  return new URLSearchParams(search).get("smooth") === "old" ? "old" : "new";
+}
 
 type PermissionRequester = { requestPermission?: () => Promise<"granted" | "denied"> };
 
@@ -62,6 +79,8 @@ export async function requestIOSMotionPermission(): Promise<boolean> {
 }
 
 export class TiltController {
+  /** DOČASNÉ, viz SmoothingMode. */
+  readonly smoothing = smoothingModeFromUrl();
   private smoothAx = 0;
   private smoothAy = 0;
   private lastGamma: number | null = null;
@@ -292,7 +311,7 @@ export class TiltController {
     this.mouseInput.toggleArmed();
   };
 
-  update(_dt: number): TiltOutput {
+  update(dtMs: number): TiltOutput {
     const now = performance.now();
     const mouseSnap = this.mouseInput?.snapshot();
     const mouseTilt = this.mouseInput?.getRawTilt() ?? { x: 0, y: 0 };
@@ -323,8 +342,12 @@ export class TiltController {
       now
     });
 
-    this.smoothAx += (rawX - this.smoothAx) * SMOOTH;
-    this.smoothAy += (rawY - this.smoothAy) * SMOOTH;
+    const k =
+      this.smoothing === "old"
+        ? SMOOTH
+        : 1 - Math.exp(-Math.min(Math.max(dtMs, 0), MAX_SMOOTH_DT_MS) / SMOOTH_TAU_MS);
+    this.smoothAx += (rawX - this.smoothAx) * k;
+    this.smoothAy += (rawY - this.smoothAy) * k;
 
     return { ax: this.smoothAx, ay: this.smoothAy };
   }

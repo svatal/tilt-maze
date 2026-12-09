@@ -4,7 +4,7 @@ Hra **kulička v labyrintu** pro telefon: ovládání **nakloněním** (DeviceOr
 
 ## Požadavky
 
-- Node.js 20+ (doporučeno 22)
+- Node.js 22+ (`engines` v `package.json`, verze pro `nvm use` je v `.nvmrc`). Na Node 20 padají unit testy, protože chybí globální `navigator`.
 - npm
 
 ## Vývoj
@@ -20,13 +20,15 @@ Unit testy (Vitest) mimo jiné kontrolují, že každá z 15 úrovní projde obe
 npm run test:unit
 ```
 
-Poměr nejkratší BFS cesty k přímé vzdálenosti start → cíl pro každou úroveň vypíše skript `scripts/print-ratios.mts`. Spustíte ho přes `vite-node`, který se instaluje s Vitestem:
+Poměr nejkratší BFS cesty k přímé vzdálenosti start → cíl pro každou úroveň vypíše skript `scripts/print-ratios.mts`:
 
 ```bash
-npx vite-node scripts/print-ratios.mts
+npm run levels:ratios
 ```
 
 Sloupce výstupu jsou id, název, poměr, `straight` nebo `blocked` podle toho, zda je úsečka start → cíl volná, a délka BFS cesty v pixelech.
+
+Ikony PWA v `public/icons/` jsou v repozitáři. Po změně `scripts/generate-icons.mjs` je přegenerujte příkazem `npm run icons`.
 
 Otevřete v prohlížeči URL z Vite (např. `http://localhost:5173/tilt-maze/`). Pro test naklonění na Androidu je potřeba **HTTPS** (např. tunel přes `ngrok` / Cloudflare Tunnel) nebo připojení z `https://localhost` podle prostředí.
 

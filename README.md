@@ -14,6 +14,13 @@ npm install
 npm run dev
 ```
 
+Typy aplikace, testů i skriptů zkontroluje `npm run typecheck` (`tsc -b`). ESLint s typovými pravidly spustí `npm run lint`:
+
+```bash
+npm run typecheck
+npm run lint
+```
+
 Unit testy (Vitest) mimo jiné kontrolují, že každá z 15 úrovní projde obecnými kontrolami včetně BFS průchodnosti a splní svá pravidla z [návrhu úrovní](docs/LEVEL_DESIGN.md):
 
 ```bash
@@ -76,7 +83,7 @@ Přidejte do URL **`?matterDebug=1`** — zobrazí se kontury Matter těles (mě
 
 ## GitHub Pages (větev `gh-pages`)
 
-Nasazení běží přes workflow **`.github/workflows/gh-pages.yml`**: sestavení (`npm run build`), **Vitest** a **Playwright**, poté push do větve **`gh-pages`** ([peaceiris/actions-gh-pages](https://github.com/peaceiris/actions-gh-pages)).
+Nasazení běží přes workflow **`.github/workflows/gh-pages.yml`**: kontrola typů (`npm run typecheck`), ESLint (`npm run lint`), **Vitest**, sestavení (`npm run build`) a **Playwright**, poté push do větve **`gh-pages`** ([peaceiris/actions-gh-pages](https://github.com/peaceiris/actions-gh-pages)).
 
 - **Produkce (main):** obsah `dist/` se zapisuje do **kořene** větve `gh-pages` → stránka je na **`https://svatal.github.io/tilt-maze/`** (GitHub stránky projektů vždy mají kořen `/repo-name/`).
 - **Náhled z PR (stejný fork):** pro události `opened` / `synchronize` / `reopened` se build s `VITE_BASE_PATH=/tilt-maze/pr-<číslo>/` uloží do složky **`pr-<číslo>/`** na `gh-pages` → **`https://svatal.github.io/tilt-maze/pr-<číslo>/`**. Pod PR se automaticky přidá nebo aktualizuje komentář s odkazem.

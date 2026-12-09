@@ -10,11 +10,13 @@
 
 ## Paralelní práce
 
-- Každý agent dělá právě jednu feature, tedy jeden nález a jeden PR. Úkoly neseskupuj podle souborů, ale podle toho, čeho chceš dosáhnout.
-- Agentovi neomezuj, kterých souborů se smí dotknout. Upraví vše, co jeho feature potřebuje.
-- Když by agent měl příliš mnoho konfliktů s jinými rozpracovanými PR, zatím ho nespouštěj a počkej. Typický případ je hromadné přeformátování.
-- Když sloučený PR způsobí konflikt v jiném otevřeném PR nebo změní chování, na které ten PR spoléhá, sloučí agent do toho PR `main`. Vyřeší konflikty a znovu ověří testy, CI a náhled. Hlavní session to nedělá.
-- Hlavní session vede stav nálezů a oprav na stránce artefaktu https://claude.ai/artifact/YbuWF59zhQezvpb1p5BctW. Aktualizuje ji při každé změně, tedy po novém PR, merge nebo novém nálezu.
+- Práci děl podle výsledku, ne podle míst v kódu. Jeden agent řeší jeden nález a otevírá jeden PR.
+- Zadání agenta popisuje cíl a kdy je hotovo. Rozsah změn plyne z cíle. Agent upraví, co cíl vyžaduje, a nic navíc.
+- Co agent najde mimo svůj cíl, nahlásí jako nový nález a neopravuje to. Příkladem je agent, který píše testy a narazí na chybu v implementaci.
+- Paralelně spouštěj jen práci, kterou půjde rozumně sloučit. Úkol, který by se střetl s většinou rozpracovaných PR, počká, až budou sloučené.
+- Měj rozpracované nejvýš dvě feature najednou. Do limitu se počítá i feature, která čeká, až ji operátor otestuje nebo sloučí. Nepočítá se feature, kterou operátor výslovně pozastavil. Pozastavená feature je PR, který operátor záměrně nechává otevřený, aby sbíral informace.
+- Po každém merge aktualizuj otevřené PR, kterých se změna týká, na nový `main`. U každého z nich znovu ověř testy, CI a náhled.
+- Stav nálezů a PR veď na stránce https://claude.ai/artifact/YbuWF59zhQezvpb1p5BctW. U položek čekajících na merge uveď odkaz na náhled a krátké shrnutí konverzace.
 
 ## Komunikace a PR
 

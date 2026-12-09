@@ -88,7 +88,7 @@ function advance(ms: number) {
 /** Asi 2 s snímků po 16 ms. Čas senzorů mezitím stojí, takže se vyhlazení ustálí. */
 function settle(c: TiltController): TiltOutput {
   let out = { ax: 0, ay: 0 };
-  for (let i = 0; i < 120; i++) out = c.update(16, 1);
+  for (let i = 0; i < 120; i++) out = c.update(16);
   return out;
 }
 

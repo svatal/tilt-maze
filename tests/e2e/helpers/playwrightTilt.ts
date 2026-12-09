@@ -67,7 +67,7 @@ type SceneTilt = {
   game?: { loop?: { frame?: number } };
   tilt: {
     getSensorSnapshot: () => { orientValid: number };
-    update: (d: number, s: number) => { ax: number; ay: number };
+    update: (dtMs: number) => { ax: number; ay: number };
   };
 };
 
@@ -213,7 +213,7 @@ export async function driveMouseTilt(
   await page.waitForFunction(
     () => {
       const scene = (window as unknown as { __tiltMazeScene?: SceneTilt }).__tiltMazeScene;
-      const t = scene?.tilt.update(16, 1) ?? { ax: 0, ay: 0 };
+      const t = scene?.tilt.update(16) ?? { ax: 0, ay: 0 };
       return Math.hypot(t.ax, t.ay) > 0.02;
     },
     undefined,

@@ -56,13 +56,13 @@ test("E2E: CDP accelerometer override → devicemotion tilt", async ({ browser }
         __tiltMazeScene?: {
           tilt: {
             getSensorSnapshot: () => { motionValid: number; motionEvents: number };
-            update: (d: number, s: number) => { ax: number; ay: number };
+            update: (dtMs: number) => { ax: number; ay: number };
           };
         };
       }).__tiltMazeScene;
       let t = { ax: 0, ay: 0 };
       for (let i = 0; i < 20; i++) {
-        t = scene?.tilt.update(16, 1) ?? t;
+        t = scene?.tilt.update(16) ?? t;
       }
       return { t, snap: scene?.tilt.getSensorSnapshot() };
     });

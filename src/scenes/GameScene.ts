@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { BALL_RADIUS, DESIGN_HEIGHT, DESIGN_WIDTH } from "../constants";
 import { LEVELS, boardWalls, type LevelDef } from "../levels";
-import { TiltController } from "../tilt";
+import { TiltController, type TiltOutput } from "../tilt";
 import {
   hasShownDesktopSensorHint,
   markUserDismissedSensorBanner,
@@ -53,6 +53,8 @@ const SENSOR_HTML = `${SENSOR_WARNING_INNER_HTML}
 
 export class GameScene extends Phaser.Scene {
   private tilt!: TiltController;
+  /** Vyhlazený náklon desky z posledního snímku. Síla z něj působí v každém kroku Matter. */
+  private boardTilt: TiltOutput = { ax: 0, ay: 0 };
   private ball!: Phaser.Physics.Matter.Image;
   private levelIndex = 0;
   private elapsedMs = 0;
@@ -140,6 +142,7 @@ export class GameScene extends Phaser.Scene {
     this.scale.on("resize", this.layoutMouseOverlay, this);
 
     this.matter.world.on("collisionstart", this.onCollisionStart, this);
+    this.matter.world.on(Phaser.Physics.Matter.Events.BEFORE_UPDATE, this.onPhysicsStep, this);
 
     this.game.events.on("debug-complete-level", this.debugWinLevel, this);
 
@@ -197,6 +200,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.removeBuildInfo = attachBuildInfoLabel();
+    // DOČASNÉ: režim z ?smooth ve štítku sestavení, viz SmoothingMode v tilt.ts.
+    const timing = this.tilt.smoothing === "old" ? "po snímcích" : "podle času";
+    document.getElementById("tilt-maze-build-info")?.append(` · smooth=${this.tilt.smoothing} (vyhlazení i síla ${timing})`);
 
     void this.finishBeginPlay(this.playSession);
     this.sceneCreated = true;
@@ -222,6 +228,7 @@ export class GameScene extends Phaser.Scene {
     this.game.events.off("debug-complete-level", this.debugWinLevel, this);
     if (this.matter?.world) {
       this.matter.world.off("collisionstart", this.onCollisionStart, this);
+      this.matter.world.off(Phaser.Physics.Matter.Events.BEFORE_UPDATE, this.onPhysicsStep, this);
     }
     const w = window as unknown as { __tiltMazeScene?: GameScene };
     if (w.__tiltMazeScene === this) {
@@ -296,28 +303,39 @@ export class GameScene extends Phaser.Scene {
   }
 
   private tickGameplay(delta: number): void {
-    const bb = this.ball.body as MatterJS.BodyType;
-    const pos = bb.position;
-    const lvl = LEVELS[this.levelIndex];
-
     if (!this.goalSettling && !this.trapSinking) {
       if (this.tilt.isMouseArmed()) {
         this.tilt.monitor.markManualInputOverride(performance.now());
       }
-      const t = this.tilt.update(delta, 1);
-      const composed = composeBoardHoleAndFloorTilts(t.ax, t.ay, pos.x, pos.y, lvl.goal, lvl.traps, lvl.slopes);
-      const fx = composed.ax * FORCE_MULT;
-      const fy = composed.ay * FORCE_MULT;
-      this.matter.body.applyForce(bb, bb.position, { x: fx, y: fy });
+      this.boardTilt = this.tilt.update(delta);
+      // DOČASNÉ: ?smooth=old tlačí kuličku jednou za snímek jako dřív, viz SmoothingMode v tilt.ts.
+      if (this.tilt.smoothing === "old") this.pushBall();
+      this.checkHoleTerminals((this.ball.body as MatterJS.BodyType).position, LEVELS[this.levelIndex]);
+    }
+  }
 
-      const v = bb.velocity;
-      const sp = Math.hypot(v.x, v.y);
-      if (sp > MAX_SPEED) {
-        const k = MAX_SPEED / sp;
-        this.matter.body.setVelocity(bb, { x: v.x * k, y: v.y * k });
-      }
+  /**
+   * Matter krokuje po 1000/60 ms nezávisle na obnovovací frekvenci a po každém kroku sílu vynuluje.
+   * Síla náklonu proto musí působit v každém kroku, ne jednou za snímek.
+   */
+  private readonly onPhysicsStep = (): void => {
+    if (this.tilt.smoothing === "new") this.pushBall();
+  };
 
-      this.checkHoleTerminals(pos, lvl);
+  private pushBall(): void {
+    if (!this.running || !this.ball?.body || this.goalSettling || this.trapSinking) return;
+    const bb = this.ball.body as MatterJS.BodyType;
+    const pos = bb.position;
+    const lvl = LEVELS[this.levelIndex];
+    const t = this.boardTilt;
+    const composed = composeBoardHoleAndFloorTilts(t.ax, t.ay, pos.x, pos.y, lvl.goal, lvl.traps, lvl.slopes);
+    this.matter.body.applyForce(bb, pos, { x: composed.ax * FORCE_MULT, y: composed.ay * FORCE_MULT });
+
+    const v = bb.velocity;
+    const sp = Math.hypot(v.x, v.y);
+    if (sp > MAX_SPEED) {
+      const k = MAX_SPEED / sp;
+      this.matter.body.setVelocity(bb, { x: v.x * k, y: v.y * k });
     }
   }
 
@@ -652,6 +670,8 @@ export class GameScene extends Phaser.Scene {
     this.levelIndex = Phaser.Math.Clamp(index, 0, LEVELS.length - 1);
     const lvl = LEVELS[this.levelIndex];
     this.cancelTerminalMotion();
+    // Náklon z minulé úrovně netlačí kuličku dřív, než ho první snímek nové úrovně přečte.
+    this.boardTilt = { ax: 0, ay: 0 };
     this.clearDecor();
     this.purgeMatterBodies();
     this.clearLevelBodies();

@@ -27,7 +27,7 @@ const SENSOR_EVENTS = ["deviceorientation", "devicemotion"];
 /** Dost snímků na to, aby vyhlazení (SMOOTH) dokonvergovalo k hrubé hodnotě. */
 function settle(c: TiltController) {
   let out = { ax: 0, ay: 0 };
-  for (let i = 0; i < 60; i++) out = c.update(16, 1);
+  for (let i = 0; i < 60; i++) out = c.update(16);
   return out;
 }
 

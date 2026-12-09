@@ -1,53 +1,34 @@
 /**
- * Společná geometrie desky a pomocné kontroly úrovní (testy, validace).
+ * Kontroly návrhu úrovní. Volají je jen unit testy (tests/levelRules.test.ts), ne hra.
  */
 
-import { BALL_RADIUS, DESIGN_HEIGHT, DESIGN_WIDTH } from "./constants";
+import {
+  BALL_RADIUS,
+  DESIGN_HEIGHT,
+  DESIGN_WIDTH,
+  FRAME_BOTTOM,
+  FRAME_INNER_LEFT,
+  FRAME_INNER_RIGHT,
+  FRAME_TOP
+} from "./constants";
+import { MAX_FLOOR_HEIGHT_GRAD, floorHeightGradient } from "./floorHeight";
+import type { HoleDef } from "./holeSlope";
 import {
   hasClearStraightCorridor,
   isFreePoint,
+  isLevelSolvable,
   maxFreeVerticalRun,
-  pathToGoalLengthRatio
+  pathToGoalLengthRatio,
+  shortestPathVisitsRect
 } from "./levelSolvability";
-import type { LevelDef, WallDef } from "./levels";
+import { boardWalls, type LevelDef, type LevelRule, type WallDef } from "./levels";
 
-/** Vnitřní hrany obvodu (souřadnice odpovídají středům segmentů). */
-export const FRAME_TOP = 32;
-export const FRAME_BOTTOM = 608;
-export const FRAME_INNER_LEFT = 32;
-export const FRAME_INNER_RIGHT = 328;
-const FRAME_H_SPAN = FRAME_BOTTOM - FRAME_TOP;
-
-/** Kulička nesmí protéct štěrbinou mezi tvářemi zdí (viz testy úrovní). */
-export const NARROW_FACE_GAP_MAX = 2 * BALL_RADIUS + 4;
-
-/** Vodorovné úseky do rohů (svislé segmenty končí na y=32 / y=608). */
-const PERIMETER_H_SPAN = 344;
-
-export const PERIMETER_WALLS: WallDef[] = [
-  { cx: 180, cy: 20, w: PERIMETER_H_SPAN, h: 24 },
-  { cx: 180, cy: 620, w: PERIMETER_H_SPAN, h: 24 },
-  { cx: 20, cy: 320, w: 24, h: FRAME_H_SPAN },
-  { cx: 340, cy: 320, w: 24, h: FRAME_H_SPAN }
-];
+/** Kulička (⌀ 2r + rezerva) neprojede užší štěrbinou ani kratším volným úsekem. */
+const NARROW_FACE_GAP_MAX = 2 * BALL_RADIUS + 4;
 
 const WALL_EPS = 0.5;
 /** Min. mezera mezi obrysem pasti a obdélníkem zdi (logická kolize — ne vizuální halo). */
 const TRAP_WALL_CLEARANCE = 1;
-
-export function isPerimeterWall(w: WallDef): boolean {
-  return PERIMETER_WALLS.some(
-    (p) =>
-      Math.abs(p.cx - w.cx) < WALL_EPS &&
-      Math.abs(p.cy - w.cy) < WALL_EPS &&
-      Math.abs(p.w - w.w) < WALL_EPS &&
-      Math.abs(p.h - w.h) < WALL_EPS
-  );
-}
-
-export function interiorWalls(lvl: LevelDef): WallDef[] {
-  return lvl.walls.filter((w) => !isPerimeterWall(w));
-}
 
 const TYPICAL_WALL_THICKNESS = 14;
 
@@ -63,8 +44,8 @@ function wallAabbOverlapDepth(a: WallDef, b: WallDef): { ox: number; oy: number 
 }
 
 /** Vnitřní zdi nesmí do sebe přesahovat více než jako čisté T-spoje (≈ tloušťka segmentu). */
-export function interiorWallOverlapViolations(lvl: LevelDef): string[] {
-  const walls = interiorWalls(lvl);
+function interiorWallOverlapViolations(lvl: LevelDef): string[] {
+  const walls = lvl.walls;
   const viol: string[] = [];
   const T = TYPICAL_WALL_THICKNESS;
   for (let i = 0; i < walls.length; i++) {
@@ -115,8 +96,8 @@ function isVerticalSlab(w: WallDef): boolean {
  * Štěrbiny mezi tvářemi zdí (vnitřní i obvod), kde by se kulička (⌀ 2r) nevešla,
  * ale štěrbina je úzká — logická chyba, ne záměrná chodba (ty jsou ≥ DOOR/GAP).
  */
-export function narrowWallFaceGapViolations(lvl: LevelDef): string[] {
-  const walls = lvl.walls;
+function narrowWallFaceGapViolations(lvl: LevelDef): string[] {
+  const walls = boardWalls(lvl);
   const viol: string[] = [];
   const maxG = NARROW_FACE_GAP_MAX;
   const hz = walls.filter(isHorizontalSlab);
@@ -204,8 +185,8 @@ export function narrowWallFaceGapViolations(lvl: LevelDef): string[] {
 }
 
 /** Past (kruh) protíná obdélník zdi, pokud vzdálenost středů < r + tolerance. */
-export function trapOverlapsWall(
-  trap: { x: number; y: number; r: number },
+function trapOverlapsWall(
+  trap: HoleDef,
   wall: WallDef,
   clearance: number = TRAP_WALL_CLEARANCE
 ): boolean {
@@ -218,16 +199,16 @@ export function trapOverlapsWall(
   return Math.hypot(adx, ady) < trap.r + clearance;
 }
 
-export function trapOverlapsAnyWall(lvl: LevelDef, clearance: number = TRAP_WALL_CLEARANCE): boolean {
+function trapOverlapsAnyWall(lvl: LevelDef, clearance: number = TRAP_WALL_CLEARANCE): boolean {
   for (const t of lvl.traps) {
-    for (const w of lvl.walls) {
+    for (const w of boardWalls(lvl)) {
       if (trapOverlapsWall(t, w, clearance)) return true;
     }
   }
   return false;
 }
 
-export function isSpawnAndGoalClear(lvl: LevelDef, ballRadius: number = BALL_RADIUS): boolean {
+function isSpawnAndGoalClear(lvl: LevelDef, ballRadius: number = BALL_RADIUS): boolean {
   if (!isFreePoint(lvl.start.x, lvl.start.y, ballRadius, lvl)) return false;
   if (!isFreePoint(lvl.goal.x, lvl.goal.y, lvl.goal.r + ballRadius, lvl)) return false;
   for (const t of lvl.traps) {
@@ -236,14 +217,92 @@ export function isSpawnAndGoalClear(lvl: LevelDef, ballRadius: number = BALL_RAD
   return true;
 }
 
-/** Úroveň 1: jen obvod, cíl v „vzdálené“ polovině, ne roh, ne střed desky. */
-export function validateLevel1Shape(lvl: LevelDef): string | null {
-  if (lvl.id !== 1) return null;
-  if (lvl.traps.length > 0) return "úroveň 1 nesmí mít pasti";
-  if (interiorWalls(lvl).length > 0) return "úroveň 1 smí mít jen obvodové zdi";
+export type LevelCheck =
+  | "solvable"
+  | "clearStartAndGoal"
+  | "trapsClearOfWalls"
+  | "wallsOnBoard"
+  | "noWallOverlap"
+  | "noNarrowGaps"
+  | "maxSlopeGradient"
+  | LevelRule["kind"];
+
+export type LevelProblem = { check: LevelCheck; detail: string };
+
+/** Obecné kontroly pro každou úroveň plus její vlastní `rules`. Prázdné pole = úroveň je v pořádku. */
+export function validateLevel(lvl: LevelDef): LevelProblem[] {
+  const results: [LevelCheck, string | null][] = [
+    ["solvable", isLevelSolvable(lvl) ? null : `BFS nenajde cestu s poloměrem ${BALL_RADIUS}`],
+    ["clearStartAndGoal", isSpawnAndGoalClear(lvl) ? null : "start nebo cíl koliduje se zdí nebo pastí"],
+    ["trapsClearOfWalls", trapOverlapsAnyWall(lvl) ? "past protíná zeď" : null],
+    ["wallsOnBoard", lvl.walls.every(wallInsideBoard) ? null : "zeď přesahuje desku"],
+    ["noWallOverlap", interiorWallOverlapViolations(lvl).join("; ") || null],
+    ["noNarrowGaps", narrowWallFaceGapViolations(lvl).join("; ") || null],
+    ["maxSlopeGradient", slopeGradientProblem(lvl)],
+    ...lvl.rules.map((rule): [LevelCheck, string | null] => [rule.kind, ruleProblem(lvl, rule)])
+  ];
+  return results.flatMap(([check, detail]) => (detail === null ? [] : [{ check, detail }]));
+}
+
+function wallInsideBoard(w: WallDef): boolean {
+  return w.cx - w.w / 2 >= 0 && w.cx + w.w / 2 <= DESIGN_WIDTH && w.cy - w.h / 2 >= 0 && w.cy + w.h / 2 <= DESIGN_HEIGHT;
+}
+
+/** Numerický gradient na mřížce smí MAX_FLOOR_HEIGHT_GRAD překročit jen o chybu diference. */
+const SLOPE_GRADIENT_TOLERANCE = 1.0005;
+
+function slopeGradientProblem(lvl: LevelDef): string | null {
+  let maxG = 0;
+  for (let y = FRAME_TOP; y < FRAME_BOTTOM; y += 4) {
+    for (let x = FRAME_INNER_LEFT; x < FRAME_INNER_RIGHT; x += 4) {
+      const g = floorHeightGradient(x, y, lvl.slopes);
+      maxG = Math.max(maxG, Math.hypot(g.dx, g.dy));
+    }
+  }
+  return maxG > MAX_FLOOR_HEIGHT_GRAD * SLOPE_GRADIENT_TOLERANCE ? `|∇h| ${maxG.toFixed(4)} > ${MAX_FLOOR_HEIGHT_GRAD}` : null;
+}
+
+function ruleProblem(lvl: LevelDef, rule: LevelRule): string | null {
+  switch (rule.kind) {
+    case "goalAcrossBoard":
+      return goalAcrossBoardProblem(lvl);
+    case "noTraps":
+      return lvl.traps.length > 0 ? `${lvl.traps.length} pastí` : null;
+    case "noInteriorWalls":
+      return lvl.walls.length > 0 ? `${lvl.walls.length} vnitřních zdí` : null;
+    case "minTraps":
+      return lvl.traps.length < rule.n ? `${lvl.traps.length} pastí < ${rule.n}` : null;
+    case "minSlopes":
+      return lvl.slopes.length < rule.n ? `${lvl.slopes.length} sklonů < ${rule.n}` : null;
+    case "noStraightShot":
+      return hasClearStraightCorridor(lvl) ? "přímá trasa start → cíl není blokovaná" : null;
+    case "minPathRatio": {
+      const ratio = pathToGoalLengthRatio(lvl);
+      return ratio == null || ratio < rule.ratio ? `BFS cesta / přímka ${ratio?.toFixed(2) ?? "—"} < ${rule.ratio}` : null;
+    }
+    case "noCenterShaft": {
+      let free = 0;
+      for (let y = 130; y <= 580; y += 22) {
+        if (isFreePoint(DESIGN_WIDTH / 2, y, BALL_RADIUS, lvl)) free++;
+      }
+      return free > 12 ? `volná středová šachta (${free} vzorků)` : null;
+    }
+    case "noFreeEdgeRun": {
+      const run = Math.max(...rule.xs.map((x) => maxFreeVerticalRun(lvl, x, rule.yMin, rule.yMax, BALL_RADIUS, 2)));
+      return run >= NARROW_FACE_GAP_MAX ? `volný svislý úsek ${run}px ≥ ${NARROW_FACE_GAP_MAX}px` : null;
+    }
+    case "routeClearance":
+      return isLevelSolvable(lvl, BALL_RADIUS + rule.px) ? null : `BFS nenajde cestu s odstupem ${rule.px}px`;
+    case "routeThrough":
+      return shortestPathVisitsRect(lvl, rule.x0, rule.x1, rule.y0, rule.y1) ? null : "nejkratší cesta obchází povinný úsek";
+  }
+}
+
+/** Míření přes desku: start dole, cíl nahoře, cíl mimo rohy i střed. */
+function goalAcrossBoardProblem(lvl: LevelDef): string | null {
   const midY = DESIGN_HEIGHT / 2;
   if (!(lvl.start.y > midY && lvl.goal.y < midY)) {
-    return "cíl musí být v horní polovině a start v dolní (míření přes desku)";
+    return "cíl musí být v horní polovině a start v dolní";
   }
   const cornerDist = 52;
   const nearLeft = lvl.goal.x < cornerDist;
@@ -258,75 +317,4 @@ export function validateLevel1Shape(lvl: LevelDef): string | null {
     return "cíl nesmí být uprostřed desky";
   }
   return null;
-}
-
-/** Úrovně 2–5: žádné pasti. */
-export function validateWallsOnlyBand(lvl: LevelDef): string | null {
-  if (lvl.id < 2 || lvl.id > 5) return null;
-  if (lvl.traps.length > 0) return `úroveň ${lvl.id} (2–5) nesmí mít pasti`;
-  return null;
-}
-
-/** Úroveň 10: jen pasti uvnitř, žádné vnitřní zdi. */
-export function validateLevel10Slalom(lvl: LevelDef): string | null {
-  if (lvl.id !== 10) return null;
-  if (interiorWalls(lvl).length > 0) return "úroveň 10 nesmí mít vnitřní zdi";
-  if (lvl.traps.length < 4) return "úroveň 10 potřebuje více pastí pro slalom";
-  return null;
-}
-
-/** Úrovně 11–15: alespoň jeden lokální sklon. */
-export function validateSlopeLevels(lvl: LevelDef): string | null {
-  if (lvl.id < 11 || lvl.id > 15) return null;
-  if (lvl.slopes.length < 1) return `úroveň ${lvl.id} potřebuje alespoň jeden sklon region`;
-  return null;
-}
-
-export function validateLevelSet(levels: LevelDef[]): void {
-  if (levels.length !== 15) {
-    throw new Error(`Očekáváno 15 úrovní, je jich ${levels.length}.`);
-  }
-  for (const lvl of levels) {
-    const errs = [
-      validateLevel1Shape(lvl),
-      validateWallsOnlyBand(lvl),
-      validateLevel10Slalom(lvl),
-      validateSlopeLevels(lvl)
-    ].filter(Boolean);
-    if (errs.length) {
-      throw new Error(`Úroveň ${lvl.id}: ${errs.join("; ")}`);
-    }
-    if (!isSpawnAndGoalClear(lvl)) {
-      throw new Error(`Úroveň ${lvl.id}: start nebo cíl koliduje se zdí/pastí.`);
-    }
-    if (trapOverlapsAnyWall(lvl)) {
-      throw new Error(`Úroveň ${lvl.id}: past protíná zeď.`);
-    }
-    if (lvl.id >= 2 && lvl.id <= 10 && hasClearStraightCorridor(lvl)) {
-      throw new Error(`Úroveň ${lvl.id}: přímá start–cíl trajektorie není blokovaná.`);
-    }
-    if (lvl.id >= 3 && lvl.id <= 5) {
-      const ratio = pathToGoalLengthRatio(lvl);
-      if (ratio == null || ratio < 1.6) {
-        throw new Error(`Úroveň ${lvl.id}: BFS cesta / přímka ${ratio?.toFixed(2) ?? "—"} < 1.6.`);
-      }
-      let centerFree = 0;
-      for (let y = 130; y <= 580; y += 22) {
-        if (isFreePoint(DESIGN_WIDTH / 2, y, BALL_RADIUS, lvl)) centerFree++;
-      }
-      if (centerFree > 12) {
-        throw new Error(`Úroveň ${lvl.id}: příliš volná středová svislá šachta (${centerFree} vzorků).`);
-      }
-    }
-    if (lvl.id === 10) {
-      const maxEdge = Math.max(
-        maxFreeVerticalRun(lvl, 51, 165, 500, BALL_RADIUS, 2),
-        maxFreeVerticalRun(lvl, 309, 165, 500, BALL_RADIUS, 2)
-      );
-      const ballPass = 2 * BALL_RADIUS + 4;
-      if (maxEdge >= ballPass) {
-        throw new Error(`Úroveň 10: volný úsek u kraje ${maxEdge.toFixed(0)}px ≥ ${ballPass}px.`);
-      }
-    }
-  }
 }

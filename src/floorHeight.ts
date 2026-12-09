@@ -4,13 +4,14 @@
  */
 
 import { composeBoardAndHoleTilts, TILT_SIN_SCALE, type HoleDef } from "./holeSlope";
-import { DESIGN_HEIGHT, DESIGN_WIDTH } from "./constants";
 import {
+  DESIGN_HEIGHT,
+  DESIGN_WIDTH,
   FRAME_BOTTOM,
   FRAME_INNER_LEFT,
   FRAME_INNER_RIGHT,
   FRAME_TOP
-} from "./levelGeometry";
+} from "./constants";
 
 export type FloorBowlCircle = {
   shape: "bowl";
@@ -31,19 +32,16 @@ export type FloorBowlRect = {
 };
 
 /**
- * Stupňová rampa přes celou desku: dvě nástupnice + pás sklonu.
- * Mimo pásmo sklonu je výška konstantní (flat ⇒ žádný tilt).
+ * Stupňová rampa přes celou desku: nížina (výška 0) na straně `lowSide`, pás sklonu,
+ * nástupnice (výška rampRiseForBand(band)). Mimo pás je výška konstantní (flat ⇒ žádný tilt).
  */
 export type FloorRamp = {
   shape: "ramp";
-  axis: "horizontal" | "vertical";
-  /** Střed přechodového pásma (y pro horizontální, x pro vertikální). */
-  split: number;
-  /** Tloušťka pásma sklonu [px], lineární přechod hLow → hHigh. */
-  band: number;
-  hLow: number;
-  hHigh: number;
   lowSide: "top" | "bottom" | "left" | "right";
+  /** Střed přechodového pásma (y pro top/bottom, x pro left/right). */
+  split: number;
+  /** Tloušťka pásma sklonu [px]. */
+  band: number;
 };
 
 /**
@@ -55,7 +53,6 @@ export type FloorMesa = {
   splitTop: number;
   splitBottom: number;
   band: number;
-  rise?: number;
 };
 
 export type FloorHeightFeature = FloorBowlCircle | FloorBowlRect | FloorRamp | FloorMesa;
@@ -81,84 +78,31 @@ export function bowlRectAmplitude(w: number, h: number): number {
 }
 
 /** Výškový skok stupňové rampy v pásmu `band`. */
-export function rampRiseForBand(band: number): number {
+function rampRiseForBand(band: number): number {
   return MAX_FLOOR_HEIGHT_GRAD * band;
 }
 
-/** Maximální |∇h| uvnitř hracího rámu (pro validaci levelů). */
-export function maxFloorHeightGradientMagnitude(
-  features: FloorHeightFeature[],
-  step = 4
-): number {
-  let maxG = 0;
-  for (let y = FRAME_TOP; y < FRAME_BOTTOM; y += step) {
-    for (let x = FRAME_INNER_LEFT; x < FRAME_INNER_RIGHT; x += step) {
-      const g = floorHeightGradient(x, y, features);
-      maxG = Math.max(maxG, Math.hypot(g.dx, g.dy));
-    }
+function rampHeightAt(x: number, y: number, f: FloorRamp): number {
+  const coord = f.lowSide === "top" || f.lowSide === "bottom" ? y : x;
+  const rise = rampRiseForBand(f.band);
+  const lo = f.split - f.band / 2;
+  const hi = f.split + f.band / 2;
+  const t = (coord - lo) / f.band;
+  if (f.lowSide === "top" || f.lowSide === "left") {
+    if (coord <= lo) return 0;
+    if (coord >= hi) return rise;
+    return rise * t;
   }
-  return maxG;
+  if (coord >= hi) return 0;
+  if (coord <= lo) return rise;
+  return rise - rise * t;
 }
 
-function rampBandHeight(coord: number, f: FloorRamp): number {
-  const half = f.band / 2;
-  const lo = f.split - half;
-  const hi = f.split + half;
-
-  if (f.axis === "horizontal") {
-    const y = coord;
-    if (f.lowSide === "top") {
-      if (y <= lo) return f.hLow;
-      if (y >= hi) return f.hHigh;
-      const t = (y - lo) / f.band;
-      return f.hLow + (f.hHigh - f.hLow) * t;
-    }
-    if (f.lowSide === "bottom") {
-      if (y >= hi) return f.hLow;
-      if (y <= lo) return f.hHigh;
-      const t = (y - lo) / f.band;
-      return f.hHigh + (f.hLow - f.hHigh) * t;
-    }
-    return 0;
-  }
-
-  const x = coord;
-  if (f.lowSide === "left") {
-    if (x <= lo) return f.hLow;
-    if (x >= hi) return f.hHigh;
-    const t = (x - lo) / f.band;
-    return f.hLow + (f.hHigh - f.hLow) * t;
-  }
-  if (f.lowSide === "right") {
-    if (x >= hi) return f.hLow;
-    if (x <= lo) return f.hHigh;
-    const t = (x - lo) / f.band;
-    return f.hHigh + (f.hLow - f.hHigh) * t;
-  }
-  return 0;
-}
-
-function mesaHeightAt(y: number, f: FloorMesa): number {
-  const rise = f.rise ?? rampRiseForBand(f.band);
-  const fromTop: FloorRamp = {
-    shape: "ramp",
-    axis: "horizontal",
-    split: f.splitTop,
-    band: f.band,
-    hLow: 0,
-    hHigh: rise,
-    lowSide: "top"
-  };
-  const fromBottom: FloorRamp = {
-    shape: "ramp",
-    axis: "horizontal",
-    split: f.splitBottom,
-    band: f.band,
-    hLow: 0,
-    hHigh: rise,
-    lowSide: "bottom"
-  };
-  return Math.min(rampBandHeight(y, fromTop), rampBandHeight(y, fromBottom));
+function mesaHeightAt(x: number, y: number, f: FloorMesa): number {
+  return Math.min(
+    rampHeightAt(x, y, { shape: "ramp", lowSide: "top", split: f.splitTop, band: f.band }),
+    rampHeightAt(x, y, { shape: "ramp", lowSide: "bottom", split: f.splitBottom, band: f.band })
+  );
 }
 
 export function featureHeightAt(x: number, y: number, f: FloorHeightFeature): number {
@@ -176,9 +120,8 @@ export function featureHeightAt(x: number, y: number, f: FloorHeightFeature): nu
     if (norm > 1) return 0;
     return f.amplitude * (1 - norm);
   }
-  if (f.shape === "mesa") return mesaHeightAt(y, f);
-  const coord = f.axis === "horizontal" ? y : x;
-  return rampBandHeight(coord, f);
+  if (f.shape === "mesa") return mesaHeightAt(x, y, f);
+  return rampHeightAt(x, y, f);
 }
 
 export function floorHeightAt(x: number, y: number, features: FloorHeightFeature[]): number {

@@ -8,6 +8,14 @@
 - Model a effort subagenta nastav podle jeho role v `~/.claude/rules/pstack-models.md`. Ten soubor zapisuje `/pstack:setup-pstack`.
 - Rutinní mechanické úpravy používají roli `swarm workers`.
 
+## Paralelní práce
+
+- Každý agent dělá právě jednu feature, tedy jeden nález a jeden PR. Úkoly neseskupuj podle souborů, ale podle toho, čeho chceš dosáhnout.
+- Agentovi neomezuj, kterých souborů se smí dotknout. Upraví vše, co jeho feature potřebuje.
+- Když by agent měl příliš mnoho konfliktů s jinými rozpracovanými PR, zatím ho nespouštěj a počkej. Typický případ je hromadné přeformátování.
+- Když sloučený PR způsobí konflikt v jiném otevřeném PR nebo změní chování, na které ten PR spoléhá, sloučí agent do toho PR `main`. Vyřeší konflikty a znovu ověří testy, CI a náhled. Hlavní session to nedělá.
+- Hlavní session vede stav nálezů a oprav na stránce artefaktu https://claude.ai/artifact/YbuWF59zhQezvpb1p5BctW. Aktualizuje ji při každé změně, tedy po novém PR, merge nebo novém nálezu.
+
 ## Komunikace a PR
 
 - S operátorem komunikuj česky. Popisy PR piš česky.

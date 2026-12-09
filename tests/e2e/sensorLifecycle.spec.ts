@@ -11,7 +11,7 @@ const basePath = (process.env.E2E_BASE_PATH ?? "/tilt-maze/").replace(/\/?$/, "/
 type SceneTilt = {
   tilt: {
     getSensorSnapshot: () => { orientValid: number };
-    update: (d: number, s: number) => { ax: number; ay: number };
+    update: (dtMs: number) => { ax: number; ay: number };
   };
 };
 
@@ -31,7 +31,7 @@ test("E2E: start s nakloněným telefonem polohu nevynuluje, tlačítko Kalibrov
     page.evaluate(() => {
       const scene = (window as unknown as { __tiltMazeScene?: SceneTilt }).__tiltMazeScene!;
       let out = { ax: 0, ay: 0 };
-      for (let i = 0; i < 60; i++) out = scene.tilt.update(16, 1);
+      for (let i = 0; i < 60; i++) out = scene.tilt.update(16);
       return out;
     });
   expect(Math.hypot(...Object.values(await settle()))).toBeGreaterThan(0.5);

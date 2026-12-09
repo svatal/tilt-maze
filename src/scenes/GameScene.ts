@@ -313,7 +313,7 @@ export class GameScene extends Phaser.Scene {
       if (this.tilt.isMouseArmed()) {
         this.tilt.monitor.markManualInputOverride(performance.now());
       }
-      const t = this.tilt.update(delta, 1);
+      const t = this.tilt.update(delta);
       const composed = composeBoardHoleAndFloorTilts(t.ax, t.ay, pos.x, pos.y, lvl.goal, lvl.traps, lvl.slopes);
       const fx = composed.ax * FORCE_MULT;
       const fy = composed.ay * FORCE_MULT;

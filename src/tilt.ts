@@ -292,7 +292,7 @@ export class TiltController {
     this.mouseInput.toggleArmed();
   };
 
-  update(_dt: number, forceScale: number): TiltOutput {
+  update(_dt: number): TiltOutput {
     const now = performance.now();
     const mouseSnap = this.mouseInput?.snapshot();
     const mouseTilt = this.mouseInput?.getRawTilt() ?? { x: 0, y: 0 };
@@ -323,8 +323,8 @@ export class TiltController {
       now
     });
 
-    this.smoothAx += (rawX * forceScale - this.smoothAx) * SMOOTH;
-    this.smoothAy += (rawY * forceScale - this.smoothAy) * SMOOTH;
+    this.smoothAx += (rawX - this.smoothAx) * SMOOTH;
+    this.smoothAy += (rawY - this.smoothAy) * SMOOTH;
 
     return { ax: this.smoothAx, ay: this.smoothAy };
   }

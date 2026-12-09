@@ -53,9 +53,9 @@ test("E2E: analogová myš — aktivace, indikátor, bez tiltu před zapnutím",
 
   const raw = await page.evaluate(() => {
     const scene = (window as unknown as {
-      __tiltMazeScene?: { tilt: { update: (d: number, s: number) => { ax: number; ay: number } } };
+      __tiltMazeScene?: { tilt: { update: (dtMs: number) => { ax: number; ay: number } } };
     }).__tiltMazeScene;
-    return scene?.tilt.update(16, 1) ?? { ax: 0, ay: 0 };
+    return scene?.tilt.update(16) ?? { ax: 0, ay: 0 };
   });
   expect(Math.abs(raw.ax)).toBeGreaterThan(0.02);
 
@@ -85,9 +85,9 @@ test("E2E: zapnutá myš ignoruje deviceorientation; po vypnutí senzor platí",
     await sleep(200);
     const sensorTilt = await page.evaluate(() => {
       const scene = (window as unknown as {
-        __tiltMazeScene?: { tilt: { update: (d: number, s: number) => { ax: number; ay: number } } };
+        __tiltMazeScene?: { tilt: { update: (dtMs: number) => { ax: number; ay: number } } };
       }).__tiltMazeScene;
-      return scene?.tilt.update(16, 1) ?? { ax: 0, ay: 0 };
+      return scene?.tilt.update(16) ?? { ax: 0, ay: 0 };
     });
     expect(Math.abs(sensorTilt.ay)).toBeGreaterThan(0.03);
 
@@ -104,9 +104,9 @@ test("E2E: zapnutá myš ignoruje deviceorientation; po vypnutí senzor platí",
 
     const mouseOn = await page.evaluate(() => {
       const scene = (window as unknown as {
-        __tiltMazeScene?: { tilt: { update: (d: number, s: number) => { ax: number; ay: number } } };
+        __tiltMazeScene?: { tilt: { update: (dtMs: number) => { ax: number; ay: number } } };
       }).__tiltMazeScene;
-      return scene?.tilt.update(16, 1) ?? { ax: 0, ay: 0 };
+      return scene?.tilt.update(16) ?? { ax: 0, ay: 0 };
     });
     expect(mouseOn.ax).toBeGreaterThan(0.04);
     expect(Math.abs(mouseOn.ay)).toBeLessThan(0.2);
@@ -118,11 +118,11 @@ test("E2E: zapnutá myš ignoruje deviceorientation; po vypnutí senzor platí",
     await sleep(250);
     const sensorAgain = await page.evaluate(() => {
       const scene = (window as unknown as {
-        __tiltMazeScene?: { tilt: { update: (d: number, s: number) => { ax: number; ay: number } } };
+        __tiltMazeScene?: { tilt: { update: (dtMs: number) => { ax: number; ay: number } } };
       }).__tiltMazeScene;
       let out = { ax: 0, ay: 0 };
       for (let i = 0; i < 8; i++) {
-        out = scene?.tilt.update(16, 1) ?? out;
+        out = scene?.tilt.update(16) ?? out;
       }
       return out;
     });

@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    "allowJs": true,
+    "checkJs": true,
+    "types": ["node", "vite/client"]
+  },
+  "include": ["tests/**/*.ts", "scripts/**/*", "src/**/*.ts", "vite-env.d.ts"]
+}

@@ -137,7 +137,7 @@ function narrowWallFaceGapViolations(lvl: LevelDef): string[] {
       if (Math.abs(hz[i].cy - hz[j].cy) > 3) continue;
       const a = wallBox(hz[i]);
       const b = wallBox(hz[j]);
-      let g = 0;
+      let g: number;
       let rect: { l: number; r: number; t: number; b: number };
       if (b.l > a.r) {
         g = b.l - a.r;

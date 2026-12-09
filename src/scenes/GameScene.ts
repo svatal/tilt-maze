@@ -827,8 +827,8 @@ export class GameScene extends Phaser.Scene {
     if (!ballBody) return;
 
     for (const pair of event.pairs) {
-      const a = pair.bodyA as MatterJS.BodyType;
-      const b = pair.bodyB as MatterJS.BodyType;
+      const a = pair.bodyA;
+      const b = pair.bodyB;
       const involvedBall = a === ballBody || b === ballBody;
       if (!involvedBall) continue;
 

@@ -43,9 +43,11 @@ const config: Phaser.Types.Core.GameConfig = {
 
 const game = new Phaser.Game(config);
 
-window.addEventListener("resize", () => {
+// HUD nad plátnem mění výšku kontejneru bez události resize okna.
+new ResizeObserver(() => {
+  game.scale.getParentBounds();
   game.scale.refresh();
-});
+}).observe(container);
 
 const qs = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
 if (qs.get("e2e") === "1") {

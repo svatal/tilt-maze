@@ -15,12 +15,12 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 4173
 ```
 
-Commit first when screenshots must show the PR head sha, then `npm run build` so `BUILD_INFO_LABEL` matches.
+Commit first when screenshots must show the PR head sha, then `npm run build` so the build label matches.
 
 ## Doctor
 
 1. `test -f dist/index.html`
-2. `#tilt-maze-build-info` matches the sha embedded in `src/buildInfo.generated.ts` from that build.
+2. `#tilt-maze-build-info` contains the short sha from `buildSha()` in `scripts/buildInfo.ts` (`BUILD_INFO_SHA`, else `GITHUB_SHA`, else `git rev-parse HEAD`).
 3. On the PR preview, the label matches the pull request head commit.
 
 ## Drive

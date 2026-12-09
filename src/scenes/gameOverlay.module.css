@@ -1,23 +1,14 @@
-.uiRoot {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  font-family: var(--tilt-ui-font);
-  z-index: 10;
-}
-
+/* V toku nad #game-container (body je flex sloupec), plátno dostane zbytek výšky. */
 .gameHud {
   display: flex;
   flex-direction: column;
-  position: absolute;
-  top: 6px;
-  left: 0;
-  right: 0;
+  flex: none;
   gap: 6px;
-  padding: 8px 12px;
-  pointer-events: auto;
-  color: #fff;
-  text-shadow: 0 1px 2px #000;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: max(14px, env(safe-area-inset-top)) 8px 18px;
+  font-family: var(--tilt-ui-font);
   box-sizing: border-box;
 }
 
@@ -27,6 +18,8 @@
   align-items: baseline;
   gap: 12px;
   width: 100%;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
 }
 
 .hudLevel {
@@ -59,10 +52,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 10;
   background: rgba(10, 8, 5, 0.92);
-  pointer-events: auto;
   color: #f5e6d3;
   text-align: center;
   padding: 24px;

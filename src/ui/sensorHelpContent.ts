@@ -54,7 +54,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     title: "Senzory a oprávnění",
     bodyHtml: `
       <p>Test naklonění na Androidu vyžaduje <strong>HTTPS</strong> (Chrome). iOS zobrazí dialog po startu hry z menu — přístup povolte pouze pokud chcete ovládat nakloněním.</p>
-      <p><strong>Brave (Android):</strong> pokud po ~1,5 s nejsou data ze senzorů, zkontrolujte stránkové oprávnění pohybových senzorů (zámek v adresním řádku) a vypněte <strong>Shields</strong> pro tuto stránku. Některé buildy Brave vracejí nulové údaje i při zapnutých senzorech.</p>
+      <p><strong>Brave (Android):</strong> pokud po ~1,8 s nejsou data ze senzorů, zkontrolujte stránkové oprávnění pohybových senzorů (zámek v adresním řádku) a vypněte <strong>Shields</strong> pro tuto stránku. Některé buildy Brave vracejí nulové údaje i při zapnutých senzorech.</p>
       <p>V tomto okně můžete zkontrolovat stav oprávnění tlačítky níže; systémový dialog se zobrazí jen po klepnutí na <strong>Požádat o přístup (iOS)</strong> nebo při startu úrovně na zařízení s iOS.</p>
     `
   }

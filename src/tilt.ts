@@ -30,8 +30,8 @@ export type TiltOutput = { ax: number; ay: number };
 
 /**
  * DOČASNÉ, jen pro porovnání na telefonu. `?smooth=old` vrátí původní vyhlazení s pevným SMOOTH
- * na snímek, které je na 120 Hz displeji rychlejší a na 30 Hz pomalejší.
- * Až operátor rozhodne, smazat i s větví "old".
+ * na snímek a GameScene vrátí sílu náklonu jednou za snímek. Obojí je na 120 Hz displeji rychlejší
+ * a na 30 Hz pomalejší. Až operátor rozhodne, smazat i s větvemi "old".
  */
 type SmoothingMode = "new" | "old";
 

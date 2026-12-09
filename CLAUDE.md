@@ -20,7 +20,7 @@ Spusť příkazy v tomto pořadí:
 
 ```sh
 npm ci
-npx tsc --noEmit -p tsconfig.app.json
+npm run typecheck
 npm run test:unit
 npm run build
 npm run test:e2e

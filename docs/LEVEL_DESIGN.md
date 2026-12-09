@@ -62,8 +62,8 @@ Nové pravidlo přidáte ve třech krocích:
 
 - BFS používá vzorkování segmentů a mřížku 6 px; extrémně těsné průchody v reálné fyzice Matter.js mohou být náročnější než v modelu.
 - Obtížnost naklánění na konkrétním telefonu (kalibrace, citlivost) **nebyla** v této větvi testována — pouze geometrická průchodnost a E2E layout.
-- E2E klávesnice na úrovni 1 ověřuje posun kuličky a Matter overlay, ne úplný doběh do cíle (otevřená deska vyžaduje jemnější řízení než cyklické šipky v headless Chrome).
+- Od startu do cíle projede E2E test jen úroveň 1, a to simulovaným náklonem přes CDP (`tests/e2e/cdpTiltLevel1.spec.ts`). Další E2E testy zkoušejí pasti a cíl na úrovni 6 (`tests/e2e/holes.spec.ts`) a sklon podlahy na úrovni 11 (`tests/e2e/slopes.spec.ts`).
 
-## Hraní bez menu
+## Postup mezi úrovněmi
 
-Postup **úroveň 1 → 15** přes tlačítko po výhře (`GameScene`) nebo výběr v menu.
+Po výhře přejde tlačítko **Další úroveň** (`#btn-next` v `GameScene`) na další úroveň. Po výhře na úrovni 15 nese tlačítko text **Hrát znovu od začátku**. Libovolnou úroveň vyberete v menu.

@@ -2,7 +2,7 @@ import { expect, test } from "./tiltTest";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { HOLE_TRIGGER_FRAC, holeTriggerRadius } from "../../src/holeSlope";
+import { holeTriggerRadius } from "../../src/holeSlope";
 import { LEVELS } from "../../src/levels";
 import { dismissSensorBannerIfPresent, driveMouseTilt, startGameFromMenu } from "./helpers/playwrightTilt";
 
@@ -19,7 +19,6 @@ if (E2E_HOLE_LEVEL_INDEX < 0) {
 const holeLvl = LEVELS[E2E_HOLE_LEVEL_INDEX];
 const TRAP = holeLvl.traps[0];
 const GOAL = holeLvl.goal;
-const TRIGGER_FRAC = HOLE_TRIGGER_FRAC;
 const innerTrapR = holeTriggerRadius(TRAP.r);
 const innerGoalR = holeTriggerRadius(GOAL.r);
 
@@ -109,15 +108,15 @@ test("E2E past: střed v 0.25r spustí propad", async ({ page }) => {
     },
     { px: TRAP.x + innerTrapR * 0.7, py: TRAP.y }
   );
-  const st = await page.evaluate((maxR) => {
+  const st = await page.evaluate(() => {
     const w = window as unknown as {
       __e2eHoleState?: () => { trapSinking: boolean; lastTriggerDist: number | null };
     };
     const s = w.__e2eHoleState?.();
     return { trapSinking: s?.trapSinking, lastTriggerDist: s?.lastTriggerDist };
-  }, innerTrapR);
+  });
   expect(st?.trapSinking).toBe(true);
-  expect(st!.lastTriggerDist!).toBeLessThanOrEqual(innerTrapR + 0.05);
+  expect(st.lastTriggerDist!).toBeLessThanOrEqual(innerTrapR + 0.05);
 });
 
 test("E2E past: rychlý průlet mimo trigger — bez propadu", async ({ page }) => {
@@ -203,10 +202,10 @@ test("E2E cíl: okraj bez výhry, trigger až v 0.25r", async ({ page }) => {
     },
     { px: GOAL.x + innerGoalR * 0.85, py: GOAL.y }
   );
-  const st = await page.evaluate((maxR) => {
+  const st = await page.evaluate(() => {
     const w = window as unknown as { __e2eHoleState?: () => { goalSettling: boolean; lastTriggerDist: number | null } };
     return w.__e2eHoleState?.();
-  }, innerGoalR);
+  });
   expect(st?.goalSettling).toBe(true);
   expect(st?.lastTriggerDist).toBeLessThanOrEqual(innerGoalR + 0.05);
 

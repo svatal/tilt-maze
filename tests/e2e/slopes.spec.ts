@@ -12,6 +12,7 @@ const SLOPE_LEVEL_INDEX = LEVELS.findIndex((l) => l.slopes.length > 0);
 if (SLOPE_LEVEL_INDEX < 0) throw new Error("LEVELS musí obsahovat úroveň se sklonem");
 const slopeLvl = LEVELS[SLOPE_LEVEL_INDEX];
 const basin = slopeLvl.slopes[0];
+if (basin.shape !== "bowl") throw new Error("Úroveň se sklonem musí začínat miskou");
 
 test.beforeAll(() => {
   if (!fs.existsSync(path.join(root, "dist", "index.html"))) {
@@ -22,10 +23,7 @@ test.beforeAll(() => {
 test("E2E sklon: menu → úroveň 11 → okraj jamky přitahuje (bez propadu)", async ({ page }) => {
   await startGameFromMenu(page, SLOPE_LEVEL_INDEX);
 
-  const rimPoint =
-    basin.shape === "bowl" && "r" in basin
-      ? { px: basin.cx + basin.r - 0.2, py: basin.cy }
-      : { px: basin.cx, py: basin.cy };
+  const rimPoint = { px: basin.cx + basin.r - 0.2, py: basin.cy };
 
   const rim = await page.evaluate(({ px, py }) => {
     const w = window as unknown as {

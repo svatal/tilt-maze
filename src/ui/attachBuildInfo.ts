@@ -1,4 +1,3 @@
-import { BUILD_INFO_LABEL } from "../buildInfo.generated";
 import styles from "./attachBuildInfo.module.css";
 
 /** Pevný štítek sestavení — viditelný v menu i ve hře, mimo herní plátno. */
@@ -10,7 +9,7 @@ export function attachBuildInfoLabel(): () => void {
   const el = document.createElement("div");
   el.id = "tilt-maze-build-info";
   el.className = styles.buildInfo;
-  el.textContent = BUILD_INFO_LABEL;
+  el.textContent = __BUILD_INFO_LABEL__;
   document.body.appendChild(el);
   return () => el.remove();
 }

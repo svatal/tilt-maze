@@ -20,14 +20,12 @@ Spusť příkazy v tomto pořadí:
 
 ```sh
 npm ci
-node scripts/inject-build-info.mjs
 npx tsc --noEmit -p tsconfig.app.json
 npm run test:unit
 npm run build
 npm run test:e2e
 ```
 
-- `inject-build-info.mjs` vygeneruje `src/buildInfo.generated.ts`. Soubor je v `.gitignore` a bez něj `tsc` selže.
 - `test:e2e` servíruje `dist/` přes `vite preview`, proto před ním spusť `npm run build`.
 - V cloudových kontejnerech Claude Code se Chromium v `/opt/pw-browsers` může lišit od revize, kterou čeká připnutý Playwright. `test:e2e` pak selže s `Executable doesn't exist`.
 - V tom případě se podívej do `/opt/pw-browsers` a vytvoř necommitovaný `playwright.local.config.ts`. Ten převezme `playwright.config.ts` a nastaví `use.launchOptions.executablePath` na nainstalovaný `chromium_headless_shell-<revize>/chrome-headless-shell-linux64/chrome-headless-shell`.

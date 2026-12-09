@@ -4,6 +4,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildSha } from "../../scripts/buildInfo";
 import {
   assertMenuHiddenAfterPlay,
   clearCdpTilt,
@@ -17,20 +18,13 @@ const artifacts = "/opt/cursor/artifacts";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-function expectedBuildSha(): string {
-  const gen = fs.readFileSync(path.join(root, "src/buildInfo.generated.ts"), "utf8");
-  const label = /BUILD_INFO_LABEL = "([^"]+)"/.exec(gen)?.[1] ?? "";
-  const fromLabel = label.split(" · ").find((p) => /^[0-9a-f]{7}$/i.test(p));
-  return fromLabel ?? execSync("git rev-parse --short=7 HEAD", { cwd: root, encoding: "utf8" }).trim();
-}
-
 test.beforeAll(() => {
   execSync("npm run build", { cwd: root, stdio: "inherit" });
   fs.mkdirSync(artifacts, { recursive: true });
 });
 
 async function assertBuildLabel(page: Page): Promise<void> {
-  await expect(page.locator("#tilt-maze-build-info")).toContainText(expectedBuildSha(), { timeout: 5000 });
+  await expect(page.locator("#tilt-maze-build-info")).toContainText(buildSha().slice(0, 7), { timeout: 5000 });
 }
 
 async function finishLevel1(page: Page, shotPrefix: string): Promise<void> {

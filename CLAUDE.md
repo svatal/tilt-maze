@@ -21,6 +21,7 @@ Spusť příkazy v tomto pořadí:
 ```sh
 npm ci
 npm run typecheck
+npm run lint
 npm run test:unit
 npm run build
 npm run test:e2e

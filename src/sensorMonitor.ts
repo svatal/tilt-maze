@@ -96,7 +96,7 @@ export class SensorMonitor {
     /** Bez `err` = API v prohlížeči chybí (typ. desktop), nikoli uživatelská chyba. */
     this.gravityConstructorFailed = err !== undefined;
     if (this.gravityConstructorFailed) {
-      this.lastGravityError = err instanceof Error ? err.message : err != null ? String(err) : "constructor failed";
+      this.lastGravityError = err instanceof Error ? err.message : String(err);
     } else {
       this.lastGravityError = null;
     }
@@ -135,7 +135,7 @@ export class SensorMonitor {
       z: fin(g.z) ? g.z : null
     };
 
-    const z = fin(g.z) ? g.z! : 0;
+    const z = fin(g.z) ? g.z : 0;
     const mag = Math.hypot(g.x, g.y, z);
 
     const mostlyZeros = Math.abs(g.x) < 1e-6 && Math.abs(g.y) < 1e-6 && Math.abs(z) < 1e-6;

@@ -116,7 +116,7 @@ test("E2E past: střed v 0.25r spustí propad", async ({ page }) => {
     return { trapSinking: s?.trapSinking, lastTriggerDist: s?.lastTriggerDist };
   });
   expect(st?.trapSinking).toBe(true);
-  expect(st!.lastTriggerDist!).toBeLessThanOrEqual(innerTrapR + 0.05);
+  expect(st.lastTriggerDist!).toBeLessThanOrEqual(innerTrapR + 0.05);
 });
 
 test("E2E past: rychlý průlet mimo trigger — bez propadu", async ({ page }) => {

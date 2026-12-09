@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { buildInfoLabel } from "./scripts/buildInfo";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -10,6 +11,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     base,
+    define: {
+      __BUILD_INFO_LABEL__: JSON.stringify(buildInfoLabel())
+    },
     publicDir: "public",
     plugins: [
       VitePWA({

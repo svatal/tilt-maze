@@ -120,8 +120,8 @@ describe("requestIOSMotionPermission", () => {
   });
 
   it("zamítnutí na iOS vrátí false", async () => {
-    vi.stubGlobal("DeviceOrientationEvent", { requestPermission: async () => "denied" });
-    vi.stubGlobal("DeviceMotionEvent", { requestPermission: async () => "denied" });
+    vi.stubGlobal("DeviceOrientationEvent", { requestPermission: () => Promise.resolve("denied") });
+    vi.stubGlobal("DeviceMotionEvent", { requestPermission: () => Promise.resolve("denied") });
     await expect(requestIOSMotionPermission()).resolves.toBe(false);
   });
 });

@@ -13,6 +13,7 @@ const bg = "#5c3d21";
 const ring = "#c9a227";
 const hole = "#1a120a";
 
+/** @param {number} size @param {string} filename */
 async function makePng(size, filename) {
   const svg = `
 <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">

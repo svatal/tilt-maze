@@ -28,7 +28,7 @@ export class MenuScene extends Phaser.Scene {
     this.removeBuildInfo = attachBuildInfoLabel();
     this.buildDomMenu();
     this.scale.on("resize", this.layoutMenu, this);
-    this.syncMenuOverlayToScale();
+    this.layoutMenu();
 
     this.events.off(Phaser.Scenes.Events.SLEEP, this.onSceneSleep, this);
     this.events.on(Phaser.Scenes.Events.SLEEP, this.onSceneSleep, this);
@@ -62,17 +62,8 @@ export class MenuScene extends Phaser.Scene {
     if (this.rootEl) this.rootEl.hidden = false;
     if (this.helpLayer) this.helpLayer.hidden = false;
     this.attachKeyboard();
-    this.syncMenuOverlayToScale();
-  };
-
-  private syncMenuOverlayToScale(): void {
-    const container = document.getElementById("game-container");
-    if (container) {
-      this.scale.setParentSize(container.clientWidth, container.clientHeight);
-    }
-    this.game.scale.refresh();
     this.layoutMenu();
-  }
+  };
 
   private layoutMenu = (): void => {
     if (!this.rootEl) return;

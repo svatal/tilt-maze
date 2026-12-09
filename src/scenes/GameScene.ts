@@ -60,7 +60,6 @@ export class GameScene extends Phaser.Scene {
   private decorative: Phaser.GameObjects.Graphics[] = [];
   private floorHeightTexKey: string | null = null;
   private floorShadeImage: Phaser.GameObjects.Image | null = null;
-  private hud!: HTMLElement;
   private timerEl!: HTMLElement;
   private levelEl!: HTMLElement;
   private winLayer!: HTMLElement;
@@ -84,7 +83,6 @@ export class GameScene extends Phaser.Scene {
   private e2eBallPinned = false;
   /** E2E: jen `e2eAdvanceSimulation` posouvá fyziku (žádný paralelní Matter autoUpdate). */
   private e2eDriveMode = false;
-  private lastHudBandPx = 0;
   constructor() {
     super({ key: "GameScene" });
   }
@@ -107,9 +105,7 @@ export class GameScene extends Phaser.Scene {
     const payload = data ?? (this.sys.settings.data as GameSceneStartData | undefined);
     if (payload?.levelIndex == null) return;
     this.initialLevelIndex = payload.levelIndex;
-    if (!this.hud || !document.getElementById("tilt-maze-ui")) {
-      this.buildHud();
-    }
+    this.buildHud();
     this.loadLevel(payload.levelIndex);
     this.showPlayHud();
     void this.finishBeginPlay(this.playSession);
@@ -140,9 +136,8 @@ export class GameScene extends Phaser.Scene {
       onSensorDataRecovered: () => this.onSensorValidDataRecovered()
     });
 
-    this.scale.off("resize", this.layoutHud, this);
-    this.scale.on("resize", this.layoutHud, this);
-    this.layoutHud(this.scale.gameSize);
+    this.scale.off("resize", this.layoutMouseOverlay, this);
+    this.scale.on("resize", this.layoutMouseOverlay, this);
 
     this.matter.world.on("collisionstart", this.onCollisionStart, this);
 
@@ -224,7 +219,7 @@ export class GameScene extends Phaser.Scene {
     this.removeBuildInfo?.();
     this.removeBuildInfo = null;
     this.running = false;
-    this.scale.off("resize", this.layoutHud, this);
+    this.scale.off("resize", this.layoutMouseOverlay, this);
     this.tilt?.destroy();
     this.game.events.off("debug-complete-level", this.debugWinLevel, this);
     if (this.matter?.world) {
@@ -238,15 +233,11 @@ export class GameScene extends Phaser.Scene {
 
   /** Okamžitě zobrazí HUD a spustí herní smyčku (nezávisle na senzorech). */
   private showPlayHud(): void {
-    this.hud.hidden = false;
     this.running = true;
     if (new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("e2e") === "1") {
       (window as unknown as { __tiltMazeScene?: GameScene }).__tiltMazeScene = this;
     }
     this.elapsedMs = 0;
-    this.layoutHud(this.scale.gameSize);
-    this.game.scale.refresh();
-    this.layoutHud(this.scale.gameSize);
   }
 
   /** E2E: přesun kuličky a reset rychlosti. */
@@ -459,12 +450,7 @@ export class GameScene extends Phaser.Scene {
     document.getElementById("tilt-maze-ui")?.remove();
     const root = document.createElement("div");
     root.id = "tilt-maze-ui";
-    root.className = gameStyles.uiRoot;
-
-    const hud = document.createElement("div");
-    hud.className = gameStyles.gameHud;
-    hud.hidden = true;
-    this.hud = hud;
+    root.className = gameStyles.gameHud;
 
     const titleRow = document.createElement("div");
     titleRow.className = gameStyles.hudTitleRow;
@@ -497,14 +483,12 @@ export class GameScene extends Phaser.Scene {
 
     actions.append(btnMenu, btnCal, btnRestart, btnMouse);
 
-    hud.append(titleRow, actions);
-
     this.winLayer = document.createElement("div");
     this.winLayer.className = gameStyles.winLayer;
     this.winLayer.hidden = true;
 
-    root.append(hud, this.winLayer);
-    document.body.appendChild(root);
+    root.append(titleRow, actions, this.winLayer);
+    document.getElementById("game-container")?.before(root);
     this.uiRoot = root;
 
     btnMenu.addEventListener("click", () => this.returnToMenu());
@@ -598,30 +582,9 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private layoutHud(_size: Phaser.Structs.Size): void {
-    if (!this.hud?.isConnected) return;
-    const container = document.getElementById("game-container");
-    const hudBandPx = !this.hud.hidden ? Math.ceil(this.hud.getBoundingClientRect().height) + 16 : 96;
-    let refreshScale = false;
-    if (container) {
-      container.classList.add("tiltHudActive");
-      if (hudBandPx !== this.lastHudBandPx) {
-        this.lastHudBandPx = hudBandPx;
-        container.style.marginTop = `${hudBandPx}px`;
-        container.style.height = `calc(100% - ${hudBandPx}px)`;
-        refreshScale = true;
-      }
-    }
-    const bounds = this.game.scale.canvasBounds;
-    this.hud.style.left = `${Math.max(0, Math.round(bounds.left))}px`;
-    this.hud.style.width = `${Math.max(0, Math.round(bounds.width))}px`;
-    this.hud.style.paddingLeft = "8px";
-    this.hud.style.paddingRight = "8px";
+  private readonly layoutMouseOverlay = (): void => {
     this.mouseOverlay?.layout();
-    if (refreshScale) {
-      this.game.scale.refresh();
-    }
-  }
+  };
 
   private returnToMenu(): void {
     this.playSession++;
@@ -630,18 +593,7 @@ export class GameScene extends Phaser.Scene {
     this.tilt?.stopSensors();
     this.cancelTerminalMotion();
     this.removeSensorBanner();
-    this.uiRoot = null!;
-    this.hud = null!;
-    for (const el of document.querySelectorAll("#tilt-maze-ui")) {
-      el.remove();
-    }
-    const container = document.getElementById("game-container");
-    if (container) {
-      container.removeAttribute("style");
-      container.classList.remove("tiltHudActive");
-      this.lastHudBandPx = 0;
-      void container.offsetHeight;
-    }
+    this.uiRoot.remove();
     this.scene.sleep("GameScene");
     this.scene.run("MenuScene");
   }
@@ -712,11 +664,6 @@ export class GameScene extends Phaser.Scene {
     this.elapsedMs = 0;
     this.winLayer.hidden = true;
     this.winLayer.innerHTML = "";
-    this.layoutHud(this.scale.gameSize);
-    requestAnimationFrame(() => {
-      this.layoutHud(this.scale.gameSize);
-      this.layoutHud(this.scale.gameSize);
-    });
   }
 
   private spawnLevel(lvl: LevelDef): void {

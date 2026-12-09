@@ -7,10 +7,6 @@ on:
     types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
-concurrency:
-  group: gh-pages-linear
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -18,6 +14,10 @@ jobs:
   build-test:
     if: github.event_name != 'pull_request' || github.event.action != 'closed'
     runs-on: ubuntu-latest
+    # Buildy stejné větve / PR jdou po sobě, aby starší commit nenasadil až po novějším.
+    concurrency:
+      group: build-test-${{ github.ref }}
+      cancel-in-progress: false
     env:
       # Kořen produkce: /tilt-maze/ · Náhled PR: /tilt-maze/pr-N/
       VITE_BASE_PATH: ${{ github.event_name == 'pull_request' && format('/tilt-maze/pr-{0}/', github.event.pull_request.number) || '/tilt-maze/' }}
@@ -35,13 +35,26 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Instalace, testy a sestavení
-        run: |
-          npm ci
-          npm run test:unit
-          npm run build
-          npx playwright install chromium
-          npm run test:e2e
+      - name: Instalace závislostí
+        run: npm ci
+
+      - name: Kontrola typů
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit testy
+        run: npm run test:unit
+
+      - name: Sestavení
+        run: npm run build
+
+      - name: Instalace prohlížeče pro e2e
+        run: npx playwright install chromium
+
+      - name: E2E testy
+        run: npm run test:e2e
 
       - name: Nahraj e2e artefakty při selhání
         if: failure()
@@ -70,6 +83,10 @@ jobs:
          github.event.pull_request.head.repo.full_name == github.repository)
       )
     runs-on: ubuntu-latest
+    # Jen joby, které zapisují do gh-pages, běží jeden po druhém; build a testy PR se neřadí.
+    concurrency:
+      group: gh-pages-linear
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
@@ -147,6 +164,9 @@ jobs:
       github.event.action == 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    concurrency:
+      group: gh-pages-linear
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write

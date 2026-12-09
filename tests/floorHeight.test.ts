@@ -93,6 +93,38 @@ describe("floorHeight", () => {
     expect(Math.abs(floorHeightGradient(180, 318, [m]).dy)).toBeLessThan(1e-6);
   });
 
+  describe("úroveň 13: eliptický kopec", () => {
+    const level = LEVELS.find((l) => l.id === 13)!;
+    const hillRect = level.slopes[0];
+    if (hillRect?.shape !== "bowlRect") throw new Error("úroveň 13 má mít jako první sklon bowlRect");
+    const { cx, cy, w, h } = hillRect;
+    const peak = MAX_FLOOR_HEIGHT_GRAD * (h / 2);
+
+    it("vrchol 0,011·h/2 uprostřed, kužel klesá k nule na okraji elipsy", () => {
+      expect(h).toBeLessThan(w);
+      const at = (x: number, y: number) => floorHeightAt(x, y, level.slopes);
+      expect(at(cx, cy)).toBeCloseTo(peak, 10);
+      expect(at(cx + w / 4, cy)).toBeCloseTo(peak / 2, 10);
+      expect(at(cx, cy - h / 4)).toBeCloseTo(peak / 2, 10);
+      expect(at(cx + w / 4, cy + h / 4)).toBeCloseTo(peak * (1 - Math.SQRT1_2), 10);
+      expect(at(cx - w / 2, cy)).toBeCloseTo(0, 10);
+      expect(at(cx, cy + h / 2)).toBeCloseTo(0, 10);
+      expect(at(cx, cy - h / 2 - 10)).toBe(0);
+    });
+
+    it("u okraje tilt míří od vrcholu: na kratší poloose |∇h|=0,011 → 2,2·sin(atan(0,011·48))", () => {
+      const top = floorHeightTilt(cx, cy - (3 / 8) * h, level.slopes);
+      expect(top.ax).toBeCloseTo(0, 10);
+      expect(top.ay).toBeCloseTo(-1.02721, 4);
+      const bottom = floorHeightTilt(cx, cy + (3 / 8) * h, level.slopes);
+      expect(bottom.ay).toBeCloseTo(1.02721, 4);
+      const right = floorHeightTilt(cx + (3 / 8) * w, cy, level.slopes);
+      expect(right.ax).toBeGreaterThan(0);
+      expect(right.ax).toBeLessThan(-top.ay);
+      expect(right.ay).toBeCloseTo(0, 10);
+    });
+  });
+
   it("composeBoardHoleAndFloorTilts přičte sklon jamky: |∇h|=0,011 → 2,2·sin(atan(0,011·48)) ke středu", () => {
     const c = composeBoardHoleAndFloorTilts(0.2, 0, 228, 320, null, [], [basin]);
     expect(c.ax).toBeCloseTo(0.2 - 1.02721, 4);
